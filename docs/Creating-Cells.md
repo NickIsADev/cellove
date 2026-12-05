@@ -113,7 +113,10 @@ A tick runs its subticks in ascending order, and a cell's `update` runs in the s
 | `transformer` | transformers, transmutators |
 | `midas` | midas |
 | `superMirror`, `mirror`, `curvedMirror` | super mirrors, mirrors, curved mirrors |
+| `crystalX`, `crystalDiagonal`, `crystalY` | crystals along the horizontal axis, along the diagonals, along the vertical axis |
+| `gem` | gems |
 | `cyclerCW`, `cyclerCCW` | clockwise cyclers, counter-clockwise cyclers (paracyclers use both) |
+| `superIntaker`, `intaker` | super intakers, intakers |
 | `memoryGenerator` | memory generators |
 | `shifter` | shifters |
 | `hyperGenerator` | hyper generators, supra generators |
@@ -132,8 +135,13 @@ A tick runs its subticks in ascending order, and a cell's `update` runs in the s
 | `superRedirector`, `redirector` | super redirectors, redirectors |
 | `orientator` | orientators and aligners |
 | `inertia` | inertia |
-| `vacuum`, `superImpulsor`, `impulsor` | vacuums, super impulsors, impulsors |
-| `fan`, `superRepulsor`, `repulsor` | fans, super repulsors, repulsors |
+| `vacuum`, `superImpulsor` | vacuums, super impulsors |
+| `timeImpulse`, `timeImpulsor` | where time impulsors' countdowns run out, time impulsors |
+| `impulsor`, `grapulsor` | impulsors, grapulsors |
+| `superFan`, `fan` | super fans, fans |
+| `randulsor`, `superRepulsor` | randulsors, super repulsors |
+| `timeRepulse`, `timeRepulsor` | where time repulsors' countdowns run out, time repulsors |
+| `repulsor` | repulsors, crush repulsors |
 | `magnetX`, `magnetY` | magnets, split by axis |
 | `puller` | pullers, advancers, luggers, hoisters |
 | `trawler` | trawlers |

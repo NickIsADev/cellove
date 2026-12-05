@@ -5,7 +5,7 @@ local Yanker = setmetatable({
     name = "yanker",
     k3 = 271,
     title = "Yanker",
-    description = "An Advancer that slices the cell in front of it when it cannot push, pulling everything behind it along.",
+    description = "Puller, Mover and Slicer in one.",
     categories = {
         "movers",
         "pullers",

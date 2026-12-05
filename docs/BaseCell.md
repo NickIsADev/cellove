@@ -92,7 +92,7 @@ Override these to define how a cell acts. Each one has a default, so only overri
 | --- | --- | --- |
 | [`update`](#basecellupdatesubtick-direction) | nothing | runs during the cell's subticks |
 | [`pushable`](#basecellpushabledx-dy-bare-action-gx-gy) | `true` | whether the cell can be pushed |
-| [`eats`](#basecelleatsdx-dy-action-mover) | `false` | whether cells moving into this one are deleted |
+| [`eats`](#basecelleatsdx-dy-action-mover-kind) | `false` | whether cells moving into this one are deleted |
 | [`bars`](#basecellbarsdx-dy-action-mover) | `false` | whether this cell stops cells from moving onto its tile, for [layered](Layers) cells |
 | [`click`](#basecellclickbutton) | `false` | called when the tile is clicked while the simulation runs |
 | [`tint`](#basecelltint) | nothing | color the sprite is drawn in |
@@ -162,7 +162,7 @@ function Rail:pushable(dx, dy)
 end
 ```
 
-### `BaseCell:eats(dx, dy, action, mover)`
+### `BaseCell:eats(dx, dy, action, mover, kind)`
 
 Whether this cell eats a cell moving into it, deleting it. Default `false`. [`ate`](#basecellatecell-dx-dy-action) is called when it does. A [layered](Layers) cell can eat too: the mover is deleted before it reaches whatever is in the foreground.
 
@@ -172,6 +172,7 @@ Whether this cell eats a cell moving into it, deleting it. Default `false`. [`at
 | `dy` | `number` | vertical direction the other cell is moving |
 | `action` | `string?` | how the other cell arrives: `nil` when pushed, `"pull"` when a puller or nudger moves itself in, `"swap"` when it swaps places with this cell. a Storage or Converter accepts the last two even when it cannot eject what it holds |
 | `mover` | `BaseCell?` | the cell moving in, `nil` when it is not known |
+| `kind` | `"push"\|"pull"\|"grab"?` | the force moving the cell. unlike `action`, it tells a grab apart from a push, which both have a `nil` action. an Intaker uses it to refuse grabbed cells |
 
 **Returns** `boolean`
 
@@ -194,7 +195,7 @@ Whether this cell stops `mover` from moving onto its tile. Only [layered](Layers
 | --- | --- | --- |
 | `dx` | `number` | horizontal direction the mover is moving |
 | `dy` | `number` | vertical direction the mover is moving |
-| `action` | `string?` | how it arrives, as in [`eats`](#basecelleatsdx-dy-action-mover), or `"generate"` for a generator's copy |
+| `action` | `string?` | how it arrives, as in [`eats`](#basecelleatsdx-dy-action-mover-kind), or `"generate"` for a generator's copy |
 | `mover` | `BaseCell?` | the cell moving in, `nil` for a probe |
 
 **Returns** `boolean`
@@ -256,14 +257,14 @@ For `outcome` cells, whether the cell is enabled. An `outcome` is reached when e
 
 ### `BaseCell:ate(cell, dx, dy, action)`
 
-Called after [`eats`](#basecelleatsdx-dy-action-mover) made this cell eat `cell`. Return `true` to let `cell` survive and take the eaten cell's place instead, like a coin being collected.
+Called after [`eats`](#basecelleatsdx-dy-action-mover-kind) made this cell eat `cell`. Return `true` to let `cell` survive and take the eaten cell's place instead, like a coin being collected.
 
 | parameter | type | description |
 | --- | --- | --- |
 | `cell` | `BaseCell` | the cell that was eaten |
 | `dx` | `number` | horizontal direction it was moving |
 | `dy` | `number` | vertical direction it was moving |
-| `action` | `string?` | how it arrived, as in [`eats`](#basecelleatsdx-dy-action) |
+| `action` | `string?` | how it arrived, as in [`eats`](#basecelleatsdx-dy-action-mover-kind) |
 
 ```lua
 function Counter:ate(cell)
@@ -280,7 +281,7 @@ Whether this cell collides with `cell` when it moves into it, instead of pushing
 | `cell` | `BaseCell` | the cell being moved into |
 | `dx` | `number` | horizontal direction this cell is moving |
 | `dy` | `number` | vertical direction this cell is moving |
-| `action` | `string?` | how this cell is moving, as in [`eats`](#basecelleatsdx-dy-action-mover) |
+| `action` | `string?` | how this cell is moving, as in [`eats`](#basecelleatsdx-dy-action-mover-kind) |
 
 ```lua
 function Acid:rams(cell)

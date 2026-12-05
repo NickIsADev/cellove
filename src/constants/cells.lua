@@ -234,15 +234,39 @@ return {
                 parent = "forces"
             },
             {
+                id = "grapulsors",
+                title = "Grapulsors",
+                icon = "grapulsor_cw",
+                parent = "forces"
+            },
+            {
                 id = "mirrors",
                 title = "Mirrors",
                 icon = "mirror",
                 parent = "forces"
             },
             {
+                id = "crystals",
+                title = "Crystals",
+                icon = "crystal",
+                parent = "forces"
+            },
+            {
+                id = "gems",
+                title = "Gems",
+                icon = "amethyst",
+                parent = "forces"
+            },
+            {
                 id = "cyclers",
                 title = "Cyclers",
                 icon = "cycler_cw",
+                parent = "forces"
+            },
+            {
+                id = "intakers",
+                title = "Intakers",
+                icon = "intaker",
                 parent = "forces"
             },
             {

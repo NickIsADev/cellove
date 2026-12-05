@@ -6,6 +6,8 @@ return {
         [3] = {0, -1}  -- up
     },
 
+    directionNames = { [0] = "right", "down", "left", "up" },
+
     ring = {
         { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 }
     },
@@ -38,8 +40,14 @@ return {
             "superMirror",
             "mirror",
             "curvedMirror",
+            "crystalX",
+            "crystalDiagonal",
+            "crystalY",
+            "gem",
             "cyclerCW",
             "cyclerCCW",
+            "superIntaker",
+            "intaker",
             "memoryGenerator",
             "shifter",
             "hyperGenerator",
@@ -68,9 +76,16 @@ return {
             "inertia",
             "vacuum",
             "superImpulsor",
+            "timeImpulse",
+            "timeImpulsor",
             "impulsor",
+            "grapulsor",
+            "superFan",
             "fan",
+            "randulsor",
             "superRepulsor",
+            "timeRepulse",
+            "timeRepulsor",
             "repulsor",
             "magnetX",
             "magnetY",
@@ -107,6 +122,28 @@ return {
             [2] = 1.5,
             [3] = 0.5,
             [1] = 2.5
+        },
+        sweeps = {
+            straight = {
+                [0] = {
+                    x = 1,
+                    y = -1,
+                    columns = true
+                },
+                [2] = {
+                    x = -1,
+                    y = -1,
+                    columns = true
+                },
+                [3] = { x = 1, y = -1 },
+                [1] = { x = 1, y = 1 }
+            },
+            diagonal = {
+                [0] = { x = 1, y = -1 },
+                [2] = { x = -1, y = 1 },
+                [3] = { x = 1, y = 1 },
+                [1] = { x = -1, y = -1 }
+            }
         },
         scan = 3,
         controls = {

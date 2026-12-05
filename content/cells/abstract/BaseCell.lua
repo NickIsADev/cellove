@@ -141,7 +141,7 @@ function BaseCell:rotatable(amount)
     return not self.fixed
 end
 
-function BaseCell:eats(dx, dy, action, mover)
+function BaseCell:eats(dx, dy, action, mover, kind)
     return false
 end
 

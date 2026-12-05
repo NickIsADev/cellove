@@ -5,7 +5,7 @@ local Mincer = setmetatable({
     name = "mincer",
     k3 = 275,
     title = "Mincer",
-    description = "A Hoister that slices the cell in front of it when it cannot push.",
+    description = "Puller, Grabber, Mover and Slicer in one.",
     categories = {
         "movers",
         "pullers",

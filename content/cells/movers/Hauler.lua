@@ -4,7 +4,7 @@ local Hauler = setmetatable({
     name = "hauler",
     k3 = 273,
     title = "Hauler",
-    description = "A Heaver that slices the cell in front of it when it cannot push. Cannot pull.",
+    description = "Grabber, Mover and Slicer in one.",
     categories = {
         "movers",
         "grabbers",

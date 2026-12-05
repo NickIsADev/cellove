@@ -4,7 +4,7 @@ local Tugger = setmetatable({
     name = "tugger",
     k3 = 270,
     title = "Tugger",
-    description = "A Slicer that also pulls everything behind it.",
+    description = "Puller and Slicer in one.",
     categories = {
         "pullers",
         "slicers"

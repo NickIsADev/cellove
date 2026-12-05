@@ -4,7 +4,7 @@ local Lifter = setmetatable({
     name = "lifter",
     k3 = 272,
     title = "Lifter",
-    description = "A Slicer that also drags the cells at its sides along with it.",
+    description = "Grabber and Slicer in one.",
     categories = {
         "grabbers",
         "slicers"

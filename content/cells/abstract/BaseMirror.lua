@@ -5,6 +5,12 @@ local function straight(pair)
     return (pair[2] - pair[1]) % 4 == 2
 end
 
+local function flipKey(dx, dy)
+    if dx == 0 then return 0 end
+    if dy == 0 then return 2 end
+    return dx * dy > 0 and 3 or 1
+end
+
 local BaseMirror = setmetatable({
     categories = { "mirrors" },
     subtick = { "mirror" },
@@ -59,6 +65,14 @@ function BaseMirror:_mirrored(ox, oy, dx, dy)
     return cell and cell.mirrors and cell:mirrors(dx, dy)
 end
 
+function BaseMirror:_reflect(fx, fy, sx, sy, key)
+    local grid = self.simulator.grid
+    local first, second = grid:get(self.x + fx, self.y + fy), grid:get(self.x + sx, self.y + sy)
+
+    if first then first:flip(key) end
+    if second then second:flip(key) end
+end
+
 function BaseMirror:_apply(pair)
     local ax, ay = self:_offset(pair[1])
     local bx, by = self:_offset(pair[2])
@@ -73,7 +87,9 @@ function BaseMirror:_apply(pair)
             local sx, sy = bx * distance - ay * lateral, by * distance + ax * lateral
 
             if self:_mirrored(fx, fy, ax, ay) or self:_mirrored(sx, sy, bx, by) then break end
-            if not self:swap(fx, fy, sx, sy, { bx, by, ax, ay }) then break end
+            local swapped = self:swap(fx, fy, sx, sy, { bx, by, ax, ay })
+            if self.reflects and (swapped or self.reach == 1) then self:_reflect(fx, fy, sx, sy, flipKey(ax, ay)) end
+            if not swapped then break end
         end
     end
 end

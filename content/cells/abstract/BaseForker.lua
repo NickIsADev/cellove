@@ -34,7 +34,7 @@ function BaseForker:ate(cell, dx, dy)
                 clone.updated, clone.ran = updated, ran
 
                 local nx, ny = utils.turn(dx, dy, bend)
-                movement:release(x, y, nx, ny, clone)
+                movement:release(x, y, nx, ny, clone, { mode = "fork" })
             end
         end
     end)

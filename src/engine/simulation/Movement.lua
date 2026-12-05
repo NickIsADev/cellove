@@ -16,10 +16,10 @@ local function swappable(cell, dx, dy)
     return cell:swappable(dx, dy) and not cell:guarded("swap", -dx, -dy)
 end
 
-local function devours(eater, mover, dx, dy, action)
+local function devours(eater, mover, dx, dy, action, kind)
     if mover and action ~= "swap" and mover:rams(eater, dx, dy, action) then return true end
 
-    return eater:eats(dx, dy, action, mover) and not (eater.destroys and mover and mover:guarded("protect", -dx, -dy))
+    return eater:eats(dx, dy, action, mover, kind) and not (eater.destroys and mover and mover:guarded("protect", -dx, -dy))
 end
 
 local function rewind(grid, x, y, dx, dy)
@@ -50,6 +50,24 @@ end
 local function key(width, x, y, dx, dy)
     return slot(width, x, y) * 5 + dx + 2 * dy
 end
+
+local function cross(counts, at, visits)
+    for _ = 1, visits do
+        local count = counts[at] or 0
+        if count >= constants.simulator.crossings then return false end
+
+        counts[at] = count + 1
+    end
+    return true
+end
+
+local function crossed(counts, width, via, x, y)
+    for _, point in ipairs(via) do
+        if not cross(counts, slot(width, point[1], point[2]), 1) then return false end
+    end
+    return cross(counts, slot(width, x, y), 2)
+end
+
 
 local function extend(cell, move, own)
     local path = cell.path
@@ -117,11 +135,11 @@ function Movement:_barred(x, y, dx, dy, action, mover)
     return barrier
 end
 
-function Movement:_open(x, y, dx, dy, action, mover)
+function Movement:_open(x, y, dx, dy, action, mover, kind)
     if self:_barred(x, y, dx, dy, action, mover) then return false end
 
     local cell = self.grid:get(x, y)
-    if cell then return devours(cell, mover, dx, dy, action) end
+    if cell then return devours(cell, mover, dx, dy, action, kind) end
     return self.grid:bounds(x, y)
 end
 
@@ -176,21 +194,23 @@ function Movement:_slips(x, y, dx, dy)
     return before and before.slick or after and after.slick or false
 end
 
-function Movement:_step(x, y, dx, dy, reverse, moved)
+function Movement:_step(x, y, dx, dy, reverse, placed, mover)
     local grid = self.grid
     local via, turn = none, 0
-    local mover = grid:get(x, y)
+    mover = mover or grid:get(x, y)
 
     for _ = 1, constants.simulator.hops do
         x, y = x + dx, y + dy
 
         local cell = grid:get(x, y)
-        local free = cell and not (moved and moved[cell])
+        local known = placed and placed[slot(grid.width, x, y)]
+        if known ~= nil then cell = known or nil end
+
         local nx, ny, spin, halt, jx, jy
-        if free and cell.lookup.jump then jx, jy, nx, ny, spin = cell:jump(dx, dy, x, y, reverse) end
+        if cell and cell.lookup.jump then jx, jy, nx, ny, spin = cell:jump(dx, dy, x, y, reverse) end
 
         if jx then nx, ny, spin = nx or dx, ny or dy, spin or 0
-        elseif free and cell.lookup.divert then nx, ny, spin, halt = cell:divert(dx, dy, reverse, mover)
+        elseif cell and cell.lookup.divert then nx, ny, spin, halt = cell:divert(dx, dy, reverse, mover)
         elseif not cell and self:_slips(x, y, dx, dy) then nx, ny, spin = dx, dy, 0 end
 
         if halt then dx, dy, nx, turn = nx, ny, nil, turn + spin end
@@ -203,8 +223,8 @@ function Movement:_step(x, y, dx, dy, reverse, moved)
     end
 end
 
-function Movement:_route(x, y, dx, dy, reverse, moved)
-    local nx, ny, ndx, ndy, turn, via, target, halt = self:_step(x, y, dx, dy, reverse, moved)
+function Movement:_route(x, y, dx, dy, reverse, placed)
+    local nx, ny, ndx, ndy, turn, via, target, halt = self:_step(x, y, dx, dy, reverse, placed)
     if not nx then return end
 
     local move = self:_take()
@@ -272,7 +292,14 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
         move.cell.walked = stamp
     end
 
-    local tries, home = 0
+    local tries, home, counts, placed = 0, nil, {}, {}
+    for _, move in ipairs(chain) do
+        placed[slot(width, move.cell.x, move.cell.y)] = false
+    end
+    for i = 1, #chain - 1 do
+        placed[slot(width, chain[i].x, chain[i].y)] = chain[i].cell
+    end
+
     local cell = grid:get(x, y)
     while true do
         if not (cell or grid:bounds(x, y)) then return self:_seal(chain, first) end
@@ -281,7 +308,6 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
         local barred = last and self:_barred(x, y, dx, dy, "push", last.cell)
         if not barred then
             if not cell or devours(cell, last and last.cell, dx, dy) then return chain end
-            if cell.walked == stamp then return cell == chain[1].cell and chain or nil end
         end
 
         local pushable = not barred and movable(cell, "push", dx, dy, bare and #chain == first)
@@ -310,8 +336,10 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
 
             tries, force = tries + 1, before
         else
-            nx, ny, ndx, ndy, turn, via, target = self:_step(x, y, dx, dy)
-            if not nx then return end
+            if last and last.x == x and last.y == y then placed[slot(width, x, y)] = last.cell end
+
+            nx, ny, ndx, ndy, turn, via, target = self:_step(x, y, dx, dy, nil, placed, cell)
+            if not nx or not crossed(counts, width, via, nx, ny) then return end
 
             self:_meet(cell, target, ndx, ndy)
             cell.walked = stamp
@@ -413,21 +441,25 @@ function Movement:_extend(chain, force)
 end
 
 function Movement:_trail(chain, x, y, dx, dy, force, row, strict)
-    local size, seen, taken, width = #chain, {}, {}, self.grid.width
+    local size, seen, taken, placed, width = #chain, {}, {}, {}, self.grid.width
     for _, move in ipairs(chain) do
         seen[move.cell] = true
         taken[slot(width, move.x, move.y)] = true
+        placed[slot(width, move.cell.x, move.cell.y)] = false
+    end
+    for _, move in ipairs(chain) do
+        placed[slot(width, move.x, move.y)] = move.cell
     end
 
     local wx, wy = -dx, -dy
     while true do
-        local walk = self:_route(x, y, wx, wy, true)
+        local walk = self:_route(x, y, wx, wy, true, placed)
         while row and walk and not walk.target and self.grid:bounds(walk.x, walk.y) do
-            walk = self:_route(walk.x, walk.y, walk.dx, walk.dy, true)
+            walk = self:_route(walk.x, walk.y, walk.dx, walk.dy, true, placed)
         end
 
         local cell = walk and walk.target
-        if not cell or seen[cell] or cell:eats(walk.dx, walk.dy) then return true end
+        if not cell or seen[cell] or cell:eats(walk.dx, walk.dy, "pull") then return true end
 
         local ox, oy = -walk.dx, -walk.dy
         if not movable(cell, "pull", ox, oy, nil, -ox, -oy) then return true end
@@ -442,12 +474,11 @@ function Movement:_trail(chain, x, y, dx, dy, force, row, strict)
 
         seen[cell] = true
 
-        local forward = self:_route(walk.x, walk.y, ox, oy, false, seen)
+        local forward = self:_route(walk.x, walk.y, ox, oy, false, placed)
         if not forward or taken[slot(width, forward.x, forward.y)] then return true end
 
-        if walk.halt then
-            if not self:_open(forward.x, forward.y, forward.dx, forward.dy, nil, cell) then return true end
-        elseif walk.via ~= none and (forward.x ~= x or forward.y ~= y) then
+        if (walk.halt or walk.via ~= none and (forward.x ~= x or forward.y ~= y))
+            and not self:_open(forward.x, forward.y, forward.dx, forward.dy, nil, cell) then
             return true
         end
 
@@ -456,6 +487,8 @@ function Movement:_trail(chain, x, y, dx, dy, force, row, strict)
         entry.ox, entry.oy, entry.turn, entry.via = ox, oy, forward.turn, forward.via
         chain[#chain + 1] = entry
         taken[slot(width, forward.x, forward.y)] = true
+        placed[slot(width, walk.x, walk.y)] = false
+        placed[slot(width, forward.x, forward.y)] = cell
 
         x, y, wx, wy = walk.x, walk.y, walk.dx, walk.dy
     end
@@ -479,7 +512,7 @@ function Movement:_shift(chain, silent)
 
     for _, move in ipairs(chain) do
         local occupant = grid:get(move.x, move.y)
-        move.eater = occupant and (occupant:eats(move.dx, move.dy, move.action, move.cell)
+        move.eater = occupant and (occupant:eats(move.dx, move.dy, move.action, move.cell, move.pushed)
             or move.cell:rams(occupant, move.dx, move.dy, move.action)) and occupant or nil
         move.cover = grid:swallower(move.x, move.y, move.dx, move.dy, move.action, move.cell)
     end
@@ -701,7 +734,7 @@ function Movement:_flanks(chain, x, y, dx, dy, force, options)
     local skew, strong = options.skew or 0, options.strong
     local scale = skew * skew + 1
 
-    for _, side in ipairs({ 1, -1 }) do
+    for _, side in ipairs(options.side and { options.side } or sides) do
         local cx, cy, sx, sy = x, y, skew * dx - side * dy, skew * dy + side * dx
 
         for _ = 1, constants.grid.limits.max do
@@ -713,7 +746,7 @@ function Movement:_flanks(chain, x, y, dx, dy, force, options)
             local fy = (skew * walk.dy - side * walk.dx) / scale
             local move = self:_route(walk.x, walk.y, fx, fy)
             if not (move and movable(cell, "grab", fx, fy, nil, walk.dx, walk.dy)) then break end
-            if not strong and not self:_open(move.x, move.y, move.dx, move.dy, nil, cell) then break end
+            if not strong and not self:_open(move.x, move.y, move.dx, move.dy, nil, cell, "grab") then break end
 
             self:_touch(cell, "grab", fx, fy)
 
@@ -930,10 +963,15 @@ function Movement:_forward(x, y, dx, dy, cell, options)
     if not chain then return false end
 
     if #chain > 0 then
-        if options.mode == "eject" then self:_drive(chain, "push") end
+        if options.mode == "eject" or options.mode == "fork" then self:_drive(chain, "push") end
         self:_shift(chain, true)
     end
     if not cell then return true, front.turn end
+
+    for _, point in ipairs(front.via) do
+        local via = self.grid:get(point[1], point[2])
+        if via then via:passed(cell, point[3], point[4]) end
+    end
 
     if options.mode ~= "keep" then cell:rotate(front.turn, { forced = true, quiet = true }) end
     if options.mode == "eject" then cell.updated = self.simulator.time.tick end
@@ -967,7 +1005,7 @@ end
 
 function Movement:repel(x, y, dx, dy, options)
     options = options or none
-    self.top = 0
+    self.top, self.depth = 0, 0
     local front = self:_route(x, y, dx, dy)
     if not front then return false end
 

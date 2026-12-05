@@ -5,7 +5,7 @@ local Advancer = setmetatable({
     name = "advancer",
     k3 = 28,
     title = "Advancer",
-    description = "Moves forward every tick, pushing whatever is in front of it and pulling everything behind it.",
+    description = "Puller and Mover in one.",
     categories = { "movers", "pullers" },
     subtick = { "puller" },
     drive = { push = true, pull = true, grab = true },
