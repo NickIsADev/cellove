@@ -101,7 +101,7 @@ return {
             {
                 id = "slicers",
                 title = "Slicers",
-                icon = "cutter",
+                icon = "slicer",
                 parent = "movers"
             },
             {
@@ -154,13 +154,13 @@ return {
             {
                 id = "builders",
                 title = "Builders",
-                icon = "constructor",
+                icon = "builder",
                 parent = "generators"
             },
             {
                 id = "replicators",
                 title = "Replicators",
-                icon = "memoryreplicator",
+                icon = "replicator",
                 parent = "generators"
             },
             {
@@ -201,7 +201,7 @@ return {
             {
                 id = "flippers",
                 title = "Flippers",
-                icon = "perpetualflipper",
+                icon = "flipper",
                 parent = "rotators"
             },
             {

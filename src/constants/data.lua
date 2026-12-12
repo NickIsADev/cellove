@@ -44,6 +44,7 @@ return {
         kinds = markers.kinds,
         colorFlag = 64,
         turnFlag = 128,
+        alignFlag = 256,
         rotated = { arrow = true, diagonal_arrow = true },
         custom = { code = 63, kinds = {} },
         maxName = 40,

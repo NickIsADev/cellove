@@ -405,7 +405,7 @@ function BaseCell:kill(exploded)
 
     sim.grid:set(self.x, self.y, nil, self.layer)
     self.exploded = exploded
-    self.path = { { self.x, self.y }, { self.x, self.y } }
+    self.path = self.path or { { self.x, self.y }, { self.x, self.y } }
     sim.dying[#sim.dying + 1] = self
 end
 

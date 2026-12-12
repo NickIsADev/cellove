@@ -16,6 +16,7 @@ function Markers.offset(marker, dx, dy)
         y = marker.y + dy,
         rotation = marker.rotation,
         text = marker.text,
+        align = marker.align,
         color = marker.color,
         width = marker.width,
         height = marker.height

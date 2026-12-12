@@ -74,25 +74,33 @@ function RichText.new(renderer, text, color, alpha)
     local self = setmetatable({}, RichText)
     self.renderer = renderer
     self.words = parse(renderer, text, color, alpha)
+    self.layouts = setmetatable({}, {
+        __mode = "k",
+        __index = function(layouts, font)
+            layouts[font] = {}
+            return layouts[font]
+        end
+    })
     return self
 end
 
 function RichText:_layout(font, wrap)
-    local cache = self.cache
-    if cache and cache.font == font and cache.wrap == wrap then return cache end
+    local layouts = self.layouts[font]
+    if layouts[wrap or false] then return layouts[wrap or false] end
 
     local limit = wrap or math.huge
     local size = font:getBaseline()
-    local layout = { font = font, wrap = wrap, lines = {}, width = 0 }
+    local layout = { lines = {}, width = 0 }
     local line = newLine(layout)
 
     for _, word in ipairs(self.words) do
         local total = 0
 
         if word.newline then line = newLine(layout) end
-        for _, piece in ipairs(word.items) do
-            piece.width = piece.cell and size or font:getWidth(piece.text)
-            total = total + piece.width
+        local widths = {}
+        for index, piece in ipairs(word.items) do
+            widths[index] = piece.cell and size or font:getWidth(piece.text)
+            total = total + widths[index]
         end
 
         if total > 0 then
@@ -100,17 +108,16 @@ function RichText:_layout(font, wrap)
             if line.width > 0 and line.width + gap + total > limit then line, gap = newLine(layout), 0 end
 
             local x = line.width + gap
-            for _, piece in ipairs(word.items) do
-                piece.x = x
-                x = x + piece.width
-                line.items[#line.items + 1] = piece
+            for index, piece in ipairs(word.items) do
+                line.items[#line.items + 1] = { text = piece.text, cell = piece.cell, color = piece.color, x = x }
+                x = x + widths[index]
             end
             line.width = x
             layout.width = math.max(layout.width, x)
         end
     end
 
-    self.cache = layout
+    layouts[wrap or false] = layout
     return layout
 end
 
@@ -119,22 +126,25 @@ function RichText:measure(font, wrap)
     return layout.width, #layout.lines * font:getHeight()
 end
 
-function RichText:draw(x, y, wrap, align, tint)
+function RichText:draw(x, y, wrap, align, tint, fitX, fitY)
+    fitX, fitY = fitX or 1, fitY or 1
+
     local font = love.graphics.getFont()
     local layout = self:_layout(font, wrap)
     local height = font:getHeight()
     local size = font:getBaseline()
 
     for index, line in ipairs(layout.lines) do
-        local left = x + (align == "center" and math.floor(((wrap or layout.width) - line.width) / 2) or 0)
-        local top = y + (index - 1) * height
+        local space = (wrap or layout.width) - line.width
+        local shift = align == "center" and math.floor(space / 2) or align == "right" and space or 0
+        local top = y + (index - 1) * height * fitY
 
         for _, piece in ipairs(line.items) do
             love.graphics.setColor(tint or piece.color)
             if piece.cell then
-                self.renderer:drawCell(piece.cell, left + piece.x, top, size)
+                self.renderer:drawCell(piece.cell, x + (shift + piece.x) * fitX, top, size)
             else
-                love.graphics.print(piece.text, left + piece.x, top)
+                love.graphics.print(piece.text, x + (shift + piece.x) * fitX, top)
             end
         end
     end

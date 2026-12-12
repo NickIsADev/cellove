@@ -47,7 +47,7 @@ function Lift.draw(state, width, height, shadow, content)
     love.graphics.scale(scale)
     love.graphics.translate(-width / 2, -height / 2)
 
-    shadow(config.shadow.offset * state.raise, config.shadow.alpha * state.raise)
+    shadow(config.shadow.offset * state.raise, config.shadow.alpha * state.raise, state.raise)
     content()
 
     love.graphics.pop()

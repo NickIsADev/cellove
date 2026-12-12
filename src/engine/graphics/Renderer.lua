@@ -11,6 +11,7 @@ local shots = constants.screenshots
 local shadow = constants.renderer.shadow
 local box = constants.renderer.box
 local mark = constants.renderer.marker
+local aligns = constants.markers.align.modes
 local blast = constants.renderer.explosion
 local flat = constants.renderer.flat
 local clear = constants.renderer.clear
@@ -50,14 +51,16 @@ local function place(batch, size, x, y)
     batch:add((x - 0.5) * tile, (y - 0.5) * tile, 0, size.scale, size.scale, size.x, size.y)
 end
 
-local function drawLabel(text, x, y, angle, unit, tint)
+local function drawLabel(text, x, y, angle, unit, align, fitX, fitY, tint)
     local width, height = text:measure(love.graphics.getFont())
+    local slack = (tile - width * fitX * unit) / 2
 
     love.graphics.push()
     love.graphics.translate(x, y)
     love.graphics.rotate(angle)
+    love.graphics.translate(align == "left" and -slack or align == "right" and slack or 0, 0)
     love.graphics.scale(unit)
-    text:draw(-width / 2, -height / 2, nil, nil, tint)
+    text:draw(-width * fitX / 2, -height * fitY / 2, nil, align, tint, fitX, fitY)
     love.graphics.pop()
 end
 
@@ -330,6 +333,14 @@ function Renderer:_drawOverlays(markers, grid)
     end)
 end
 
+function Renderer:_fit(text, font, size)
+    local width, height = text:measure(font)
+    local ideal = size / mark.reference
+    local refWidth, refHeight = text:measure(self:font(mark.reference, "linear"))
+
+    return width > 0 and refWidth * ideal / width or 1, refHeight * ideal / height
+end
+
 function Renderer:_label(item, color, alpha)
     local label = self.labels[item]
     if label and label.text == item.text and label.color == color and label.alpha == alpha then return label end
@@ -355,16 +366,16 @@ function Renderer:_drawLayer(simulator, progress)
         self:_collect(simulator, progress, layer)
         profile.collect = profile.collect + (love.timer.getTime() - collected) * 1000
 
-        if layer == main then
-            if self.shadows and self.camera.zoom >= self.far then
-                love.graphics.setShader(self.shadowShader)
-                love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha))
-                self:_drawCells(shadow.distance * tile)
-                love.graphics.setShader()
-                love.graphics.setColor(utils.fromHex(colors.white))
-            end
-            self:_drawBorder(simulator.grid)
+        local height = shadow.heights[layer]
+
+        if height and self.shadows and self.camera.zoom >= self.far then
+            love.graphics.setShader(self.shadowShader)
+            love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha))
+            self:_drawCells(shadow.distance * tile * height)
+            love.graphics.setShader()
+            love.graphics.setColor(utils.fromHex(colors.white))
         end
+        if layer == main then self:_drawBorder(simulator.grid) end
         self:_drawCells(0)
     end
     profile.layer = (love.timer.getTime() - start) * 1000
@@ -475,14 +486,16 @@ function Renderer:_drawWorld(simulator, progress, markers)
     if not simulator:started() then self:_drawOverlays(markers, grid) end
 end
 
-function Renderer:font(size)
+function Renderer:font(size, filter)
     if self.fontScale ~= Display.scale then self.fonts, self.fontScale = {}, Display.scale end
 
-    local font = self.fonts[size]
+    filter = filter or "nearest"
+    local key = filter .. size
+    local font = self.fonts[key]
     if not font then
         font = love.graphics.newFont(self:_path("font", "regular.ttf"), size, "normal", Display.dpi())
-        font:setFilter("nearest", "nearest")
-        self.fonts[size] = font
+        font:setFilter(filter, filter)
+        self.fonts[key] = font
     end
     return font
 end
@@ -590,6 +603,13 @@ function Renderer:drawGhosts(cells, ox, oy, alpha)
     love.graphics.push()
     self.camera:apply()
 
+    if self.shadows then
+        love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha * alpha))
+        for _, cell in ipairs(cells) do
+            self:drawSprite(cell.class:preview(cell.props), cell.x + ox, cell.y + oy, cell.rotation, 1, shadow.distance * tile * shadow.heights.held)
+        end
+    end
+
     love.graphics.setColor(utils.fromHex(colors.white, alpha))
     for _, cell in ipairs(cells) do
         self:drawSprite(cell.class:preview(cell.props), cell.x + ox, cell.y + oy, cell.rotation, 1, 0)
@@ -639,12 +659,15 @@ function Renderer:drawMarkers(markers, alpha, ox, oy)
         elseif item.kind == "label" then
             local text = self:_label(item, color, alpha).rich
             local tint = { utils.fromHex(0x000000, mark.shadow.alpha * alpha) }
-            local size = math.max(1, math.floor(mark.font * self.camera.zoom + 0.5))
+            local size = 2 ^ math.ceil(math.log(math.max(1, mark.font * self.camera.zoom)) / math.log(2))
             local unit = mark.font / size
+            local align = aligns[item.align or 0]
+            local font = self:font(size, "linear")
+            local fitX, fitY = self:_fit(text, font, size)
 
-            love.graphics.setFont(self:font(size))
-            drawLabel(text, x + mark.shadow.offset, y + mark.shadow.offset, angle, unit, tint)
-            drawLabel(text, x, y, angle, unit)
+            love.graphics.setFont(font)
+            drawLabel(text, x + mark.shadow.offset, y + mark.shadow.offset, angle, unit, align, fitX, fitY, tint)
+            drawLabel(text, x, y, angle, unit, align, fitX, fitY)
         elseif item.kind ~= "placeable" then
             local texture = self.textures.markers[names[item.kind]]
             local size = self.sizes[texture]

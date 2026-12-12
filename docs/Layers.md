@@ -74,7 +74,7 @@ end
 
 - Layered cells run `update` in their `subtick`s, after the foreground cells of the same subtick.
 - A click goes through the layers from the top down, and the first cell whose [`click`](BaseCell#basecellclickbutton) returns `true` takes it. Clicks only count once the simulation has started.
-- Layers are drawn in order, so an overlay is drawn over the foreground. Only the foreground casts shadows.
+- Layers are drawn in order, so an overlay is drawn over the foreground. Shadows fall further the higher the layer is, so an overlay casts a longer shadow than the foreground. The background casts none.
 - Zoomed far out, a tile shows its topmost cell.
 
 ## Shared state

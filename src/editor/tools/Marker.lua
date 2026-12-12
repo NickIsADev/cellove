@@ -8,11 +8,17 @@ local ghost = constants.editor.ghost
 local colors = constants.ui.colors
 local fixed = constants.markers.fixed
 local hues = constants.markers.hues
-local colored = constants.markers.colored
+local align = constants.markers.align
 
-local profile = {
-    properties = {
-        { id = "color", title = config.profile.label, default = 1, min = 1, max = #hues, swatches = hues }
+local color = { id = "color", title = config.profile.color, default = 1, min = 1, max = #hues, swatches = hues }
+
+local profiles = {
+    box = { properties = { color } },
+    label = {
+        properties = {
+            color,
+            { id = "align", title = config.profile.align, default = align.default, min = 0, max = #align.modes, names = align.names }
+        }
     }
 }
 
@@ -26,14 +32,19 @@ function Marker.new(editor)
     return self
 end
 
+function Marker:_values()
+    return self.editor.properties:values(profiles[self.kind])
+end
+
 function Marker:_hue()
-    return hues[self.editor.properties:values(profile).color]
+    return hues[self:_values().color]
 end
 
 function Marker:_label(gx, gy)
     local editor = self.editor
     if not editor.simulator.grid:bounds(gx, gy) then return end
 
+    local values = self:_values()
     local existing = editor.markers:at(gx, gy)
     editor.prompt:open({
         title = config.prompt.title,
@@ -47,7 +58,8 @@ function Marker:_label(gx, gy)
                 y = gy,
                 rotation = editor.targetRotation % 4,
                 text = text,
-                color = self:_hue()
+                align = values.align ~= align.default and values.align or nil,
+                color = hues[values.color]
             })
             editor:commit()
         end
@@ -97,7 +109,8 @@ function Marker:click(id)
 end
 
 function Marker:profile()
-    if not colored[self.kind] then return end
+    local profile = profiles[self.kind]
+    if not profile then return end
 
     profile.title = self.byId[self.kind].title
     return profile

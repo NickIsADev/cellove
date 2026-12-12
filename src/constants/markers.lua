@@ -76,7 +76,11 @@ return {
             "box",
             "placeable"
         },
-        colored = { label = true, box = true },
+        align = {
+            default = 0,
+            modes = { [0] = "left", "center", "right" },
+            names = { [0] = "Left", "Center", "Right" }
+        },
         presets = presets,
         hues = hues,
         buttons = buttons

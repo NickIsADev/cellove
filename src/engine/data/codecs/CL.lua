@@ -6,6 +6,7 @@ local config = constants.contraptions
 local limits = constants.grid.limits
 local layers, main = constants.grid.layers, constants.grid.layer
 local base = constants.registry.base.namespace
+local modes = constants.markers.align.modes
 local kinds, codes = config.kinds, {}
 for code, kind in ipairs(kinds) do
     codes[kind] = code - 1
@@ -127,6 +128,7 @@ local function serialize(data, default)
             local always = not code or config.rotated[marker.kind]
             local flags = marker.color and config.colorFlag or 0
             if rotation > 0 and not always then flags = flags + config.turnFlag end
+            if marker.align then flags = flags + config.alignFlag end
 
             parts[#parts + 1] = utils.packVarint((code or config.custom.code) + flags)
             parts[#parts + 1] = utils.packVarint(index(marker) - at)
@@ -142,6 +144,7 @@ local function serialize(data, default)
             end
             if always or rotation > 0 then parts[#parts + 1] = utils.packVarint(rotation) end
             if marker.color then parts[#parts + 1] = utils.packVarint(marker.color) end
+            if marker.align then parts[#parts + 1] = utils.packVarint(marker.align) end
         end
     end
 
@@ -218,6 +221,10 @@ local function parseMarkers(payload, position, width, total)
         if bit.band(code, config.colorFlag) ~= 0 then
             marker.color, position = utils.unpackVarint(payload, position)
             if not marker.color or marker.color > 0xFFFFFF then return end
+        end
+        if bit.band(code, config.alignFlag) ~= 0 then
+            marker.align, position = utils.unpackVarint(payload, position)
+            if not marker.align or marker.align > #modes then return end
         end
         if slot ~= config.custom.code or config.custom.kinds[marker.kind] then
             markers[#markers + 1] = marker

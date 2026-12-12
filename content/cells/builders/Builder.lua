@@ -26,7 +26,7 @@ function Builder:_build(pusher, output)
     local movement = self.simulator.movement
 
     movement:defer(function()
-        movement:release(self.x, self.y, facing[1], facing[2], clone)
+        movement:release(self.x, self.y, facing[1], facing[2], clone, { origin = self.path and self.path[1] })
     end)
 end
 

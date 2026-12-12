@@ -57,6 +57,7 @@ local function rotated(clip, amount)
             x = math.min(x1, x2),
             y = math.min(y1, y2),
             text = marker.text,
+            align = marker.align,
             color = marker.color
         }
         if marker.kind == "box" then turned.width, turned.height = math.abs(x1 - x2) + 1, math.abs(y1 - y2) + 1 end

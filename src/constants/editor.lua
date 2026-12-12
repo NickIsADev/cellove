@@ -232,7 +232,7 @@ return {
         marker = {
             default = "arrow",
             buttons = markers.buttons,
-            profile = { label = "Color" },
+            profile = { color = "Color", align = "Align" },
             prompt = {
                 title = "Text Label",
                 message = "Enter the text to display.",

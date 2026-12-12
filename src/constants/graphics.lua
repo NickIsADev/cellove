@@ -18,6 +18,7 @@ return {
         },
         marker = {
             font = 20,
+            reference = 128,
             shadow = { offset = 4, alpha = 0.6 },
             box = { width = 3, alpha = 0.9 }
         },
@@ -77,6 +78,7 @@ return {
         shadow = {
             distance = 0.15,
             alpha = 0.25,
+            heights = { foreground = 1, overlay = 2, held = 3 },
             shader = [[
 vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
 {

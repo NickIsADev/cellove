@@ -13,6 +13,7 @@ local utils = require("src/utils")
 local config = constants.puzzles
 local colors = constants.ui.colors
 local shadow = constants.ui.shadow
+local cast = constants.renderer.shadow
 local tile = constants.grid.tile
 
 local PuzzleScene = {}
@@ -140,9 +141,11 @@ function PuzzleScene:_drawCard(cell, state)
     end
 
     Lift.draw(state, size, size,
-        function(offset, alpha)
-            love.graphics.setColor(0, 0, 0, alpha)
-            sprite(offset)
+        function(_, _, raise)
+            if not renderer.shadows then return end
+
+            love.graphics.setColor(utils.fromHex(0x000000, cast.alpha))
+            sprite(size * cast.distance * utils.lerp(cast.heights.foreground, cast.heights.held, raise))
         end,
         function()
             love.graphics.setColor(utils.fromHex(colors.white))

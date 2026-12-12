@@ -263,13 +263,8 @@ function Editor:_resizeGrid(width, height)
 end
 
 function Editor:_askBorder()
-    local classes = {}
-    for _, class in ipairs(self.registry:list()) do
-        if not class.tile then classes[#classes + 1] = class end
-    end
-
     self.prompt.cellPicker:open({
-        classes = classes,
+        classes = self.registry:list(),
         current = self.simulator.grid.border,
         onPick = function(class) self:_setBorder(class) end
     })
