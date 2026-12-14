@@ -37,6 +37,7 @@ function Grid:_count(cell, x, y, amount)
         self.counts[subtick] = count
     end
 end
+jit.off(Grid._count)
 
 function Grid:_around(x, y, distance, diamond, callback, layer)
     local stack = self.stacks[layer or main]

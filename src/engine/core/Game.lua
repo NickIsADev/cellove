@@ -40,10 +40,16 @@ end
 local function boot()
     local constants = require("src/constants")
     local config = constants.scene.boot
+    local resumed
 
     local function step(name, fraction)
         local stage = config.stages[name]
         coroutine.yield(stage.text, stage.from + (stage.to - stage.from) * (fraction or 0))
+        resumed = love.timer.getTime()
+    end
+
+    local function pace(name, fraction)
+        if love.timer.getTime() - resumed >= config.slice then step(name, fraction) end
     end
 
     step("settings")
@@ -96,12 +102,13 @@ local function boot()
     local renderer = Renderer.new({ texturePacks = texturePacks, settings = settings, hotkeys = hotkeys })
 
     step("registry")
-    local registry = Registry.new({ mods = mods })
+    local registry = Registry.new({ mods = mods, progress = function(fraction) pace("registry", fraction) end })
     local classes = registry:list()
 
-    for first = 1, #classes, config.chunk do
-        step("textures", (first - 1) / #classes)
-        renderer:preload(classes, first, math.min(first + config.chunk - 1, #classes))
+    step("textures")
+    for index = 1, #classes do
+        renderer:preload(classes, index, index)
+        pace("textures", index / #classes)
     end
 
     step("content")
@@ -164,7 +171,7 @@ function Game.load()
         drawn = false
         local ok, text, progress = coroutine.resume(routine)
         if not ok then error(debug.traceback(routine, text), 0) end
-        if coroutine.status(routine) == "suspended" then view.text, view.progress = text, progress end
+        if coroutine.status(routine) == "suspended" then view.text, view.progress = text, math.max(view.progress, progress) end
     end
     love.draw = function()
         draw(view, assets)

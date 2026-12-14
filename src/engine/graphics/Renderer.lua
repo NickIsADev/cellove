@@ -1,6 +1,7 @@
 local constants = require("src/constants")
 local Display = require("src/engine/graphics/Display")
 local Camera = require("src/engine/graphics/Camera")
+local Atlas = require("src/engine/graphics/Atlas")
 local Particles = require("src/engine/graphics/Particles")
 local RichText = require("src/engine/graphics/RichText")
 local Markers = require("src/engine/simulation/Markers")
@@ -79,6 +80,8 @@ function Renderer.new(data)
     self.cache = {}
     self.hidden = {}
     self.profile = { collect = 0, layer = 0 }
+    self.reach = {}
+    self.view = {}
     self.labels = setmetatable({}, weak)
     self.shadowShader = love.graphics.newShader(shadow.shader)
     self.backgroundQuad = love.graphics.newQuad(0, 0, 1, 1, 1, 1)
@@ -124,6 +127,44 @@ end
 function Renderer:_sprite(name, folder)
     local texture = self.textures[folder or "cells"][name]
     return texture, self.sizes[texture]
+end
+
+function Renderer:_frame(name, folder)
+    folder = folder or "cells"
+    local frames = self.frames[folder]
+    local frame = frames[name]
+    if frame then return frame end
+
+    local pixels = love.image.newImageData(self:_image(folder, name))
+    local width, height = pixels:getDimensions()
+    local quad = self.atlas:add(pixels)
+
+    frame = {
+        texture = quad and self.atlas.image or self.textures[folder][name],
+        quad = quad or love.graphics.newQuad(0, 0, width, height, width, height),
+        scale = tile / width,
+        x = width / 2,
+        y = height / 2
+    }
+    frames[name] = frame
+    return frame
+end
+
+function Renderer:_reach(simulator)
+    local grid, cache = simulator.grid, self.reach
+    if cache.grid == grid and cache.version == grid.version and cache.dying == #simulator.dying then return cache.value end
+
+    local reach = 1
+    for _, list in ipairs({ grid.touched, simulator.dying }) do
+        for _, cell in ipairs(list) do
+            for _, point in ipairs(cell.path or none) do
+                reach = math.max(reach, math.abs(point[1] - cell.x), math.abs(point[2] - cell.y))
+            end
+        end
+    end
+
+    cache.grid, cache.version, cache.dying, cache.value = grid, grid.version, #simulator.dying, reach
+    return reach
 end
 
 function Renderer:_average(folder, name)
@@ -186,6 +227,9 @@ function Renderer:_queue(list, cell, x, y, progress, dying)
         end
     end
 
+    local view = self.view
+    if x < view.left or x > view.right or y < view.top or y > view.bottom then return end
+
     if cell.exploded then
         fade = self.particles:blast(cell, progress, self:_palette(cell.texture))
         if fade >= 1 then return end
@@ -203,13 +247,17 @@ function Renderer:_collect(simulator, progress, layer)
     local cells, width = grid.stacks[layer], grid.width
     queue.n, rest.n, tail.n = 0, 0, 0
 
-    local margin = simulator.maxSubticks
+    local margin = self:_reach(simulator)
     local viewWidth, viewHeight = camera.size()
     local halfWidth, halfHeight = viewWidth / 2 / camera.zoom, viewHeight / 2 / camera.zoom
-    local minX = math.max(1, math.floor((camera.x - halfWidth) / tile) + 1 - margin)
-    local maxX = math.min(grid.width, math.floor((camera.x + halfWidth) / tile) + 1 + margin)
-    local minY = math.max(1, math.floor((camera.y - halfHeight) / tile) + 1 - margin)
-    local maxY = math.min(grid.height, math.floor((camera.y + halfHeight) / tile) + 1 + margin)
+    local view = self.view
+    view.left = math.floor((camera.x - halfWidth) / tile)
+    view.right = math.floor((camera.x + halfWidth) / tile) + 2
+    view.top = math.floor((camera.y - halfHeight) / tile)
+    view.bottom = math.floor((camera.y + halfHeight) / tile) + 2
+
+    local minX, maxX = math.max(1, view.left - margin), math.min(grid.width, view.right + margin)
+    local minY, maxY = math.max(1, view.top - margin), math.min(grid.height, view.bottom + margin)
 
     for _, cell in ipairs(layer == main and simulator.dying or none) do
         local visible = cell.x >= minX and cell.x <= maxX and cell.y >= minY and cell.y <= maxY
@@ -518,18 +566,18 @@ function Renderer:dominant(name)
 end
 
 function Renderer:drawSprite(name, x, y, angle, scale, offset, folder)
-    local texture, size = self:_sprite(name, folder)
-    local factor = size.scale * scale
+    local frame = self:_frame(name, folder)
+    local factor = frame.scale * scale
 
-    love.graphics.draw(texture, (x - 0.5) * tile + offset, (y - 0.5) * tile + offset,
-        angle * math.pi / 2, factor, factor, size.x, size.y)
+    love.graphics.draw(frame.texture, frame.quad, (x - 0.5) * tile + offset, (y - 0.5) * tile + offset,
+        angle * math.pi / 2, factor, factor, frame.x, frame.y)
 end
 
 function Renderer:drawCell(name, x, y, size)
-    local texture, info = self:_sprite(name)
-    local scale = info.scale * size / tile
+    local frame = self:_frame(name)
+    local scale = frame.scale * size / tile
 
-    love.graphics.draw(texture, x + size / 2, y + size / 2, 0, scale, scale, info.x, info.y)
+    love.graphics.draw(frame.texture, frame.quad, x + size / 2, y + size / 2, 0, scale, scale, frame.x, frame.y)
 end
 
 function Renderer:_print(text, x, y, scale, anchor)
@@ -694,6 +742,8 @@ function Renderer:loadTextures()
     self.sizes = setmetatable({}, weak)
     self.missing = {}
     self.fonts = {}
+    self.atlas = Atlas.new({ size = constants.renderer.atlas })
+    self.frames = { cells = {}, effects = {} }
     self.textures = {
         cells = self:_textures("cells"),
         ui = self:_textures("ui"),
@@ -732,7 +782,7 @@ end
 function Renderer:preload(classes, first, last)
     self.classes = classes
     for i = first or 1, last or #classes do
-        self:_sprite(classes[i].texture)
+        self:_frame(classes[i].texture)
     end
 end
 

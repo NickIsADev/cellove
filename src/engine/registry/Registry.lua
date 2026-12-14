@@ -60,6 +60,7 @@ Registry.__index = Registry
 function Registry.new(data)
     local self = setmetatable({}, Registry)
     self.cells, self.effects = {}, {}
+    self.progress = data.progress
     self:load(config.base.path, config.base.namespace)
     self:_effects(config.effects, config.base.namespace)
 
@@ -130,17 +131,26 @@ function Registry:_register(class, namespace, source)
     self.cells[class.id] = class
 end
 
-function Registry:_load(path, namespace)
+function Registry:_modules(path, list)
     for _, item in ipairs(love.filesystem.getDirectoryItems(path)) do
         local file = path .. "/" .. item
         local name = item:match("^(.+)%.lua$")
 
-        if love.filesystem.getInfo(file, "directory") then
-            if item ~= "abstract" then self:_load(file, namespace) end
-        elseif name then
-            local module = path .. "/" .. name
-            self:_register(require(module), namespace, module)
+        if name then
+            list[#list + 1] = path .. "/" .. name
+        elseif item ~= "abstract" and love.filesystem.getInfo(file, "directory") then
+            self:_modules(file, list)
         end
+    end
+    return list
+end
+
+function Registry:_load(path, namespace)
+    local modules = self:_modules(path, {})
+
+    for index, module in ipairs(modules) do
+        self:_register(require(module), namespace, module)
+        if self.progress then self.progress(index / #modules) end
     end
 end
 
