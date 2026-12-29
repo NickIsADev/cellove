@@ -30,7 +30,7 @@ function Camera:apply()
 
     love.graphics.translate(width / 2, height / 2)
     love.graphics.scale(self.zoom)
-    love.graphics.translate(-self.x, -self.y)
+    love.graphics.translate(-math.floor(self.x * self.zoom + 0.5) / self.zoom, -math.floor(self.y * self.zoom + 0.5) / self.zoom)
 end
 
 function Camera:screenToTile(sx, sy)
@@ -106,10 +106,30 @@ function Camera:drag(x, y)
     if not (grip and love.mouse.isDown(3)) then return end
     if not grip.moved and math.abs(x - grip.x) + math.abs(y - grip.y) < view.threshold then return end
 
-    grip.moved, self.pin = true, nil
-    self.x = self.x - (x - grip.x) / self.zoom
-    self.y = self.y - (y - grip.y) / self.zoom
+    grip.moved = true
+    self:pan(grip.x - x, grip.y - y)
     grip.x, grip.y = x, y
+end
+
+function Camera:pan(dx, dy)
+    self.pin = nil
+    self.x = self.x + dx / self.zoom
+    self.y = self.y + dy / self.zoom
+end
+
+function Camera:center(sx, sy)
+    local gx, gy = self:screenToGrid(sx, sy)
+    return self:gridToScreen(gx + 0.5, gy + 0.5)
+end
+
+function Camera:neighbor(sx, sy, dx, dy, margin)
+    local cellX, cellY = self:center(sx, sy)
+    local x, y = cellX + dx * tile * self.zoom, cellY + dy * tile * self.zoom
+    local width, height = self.size()
+    local cx, cy = utils.clamp(x, margin, width - margin), utils.clamp(y, margin, height - margin)
+
+    self:pan(x - cx, y - cy)
+    return cx, cy
 end
 
 function Camera:release()
@@ -118,18 +138,19 @@ function Camera:release()
     return grip
 end
 
-function Camera:wheelmoved(_, y)
+function Camera:magnify(factor, sx, sy)
     local zoom = view.zoom
-    local sx, sy = love.mouse.getPosition()
     local wx, wy = self:_world(sx, sy)
 
-    if y > 0 then
-        self.targetZoom = self.targetZoom * zoom.step
-    elseif y < 0 then
-        self.targetZoom = self.targetZoom / zoom.step
-    end
-    self.targetZoom = utils.clamp(self.targetZoom, zoom.min, zoom.max)
+    self.targetZoom = utils.clamp(self.targetZoom * factor, zoom.min, zoom.max)
     self.pin = { sx = sx, sy = sy, wx = wx, wy = wy }
+end
+
+function Camera:wheelmoved(_, y)
+    local step = view.zoom.step
+    local factor = y > 0 and step or y < 0 and 1 / step or 1
+
+    self:magnify(factor, love.mouse.getPosition())
 end
 
 return Camera

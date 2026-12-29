@@ -103,6 +103,18 @@ function ToolMenu:close()
     self.active = false
 end
 
+function ToolMenu:targets(add)
+    for index = 1, #tools do
+        local x, y, width, height = self:_card(index)
+        add({
+            x = x,
+            y = y,
+            width = width,
+            height = height
+        })
+    end
+end
+
 function ToolMenu:update(dt)
     if not self.active then return end
 

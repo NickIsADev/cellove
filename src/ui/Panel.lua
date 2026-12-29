@@ -49,6 +49,16 @@ function Panel.dashed(x, y, width, height, color, alpha, phase)
     love.graphics.setLineWidth(1)
 end
 
+function Panel.corners(x, y, width, height, length, thickness, color, alpha)
+    love.graphics.setColor(utils.fromHex(color, alpha))
+    for _, side in ipairs({ { x, 1 }, { x + width, -1 } }) do
+        for _, edge in ipairs({ { y, 1 }, { y + height, -1 } }) do
+            love.graphics.rectangle("fill", side[1], edge[1], length * side[2], thickness * edge[2])
+            love.graphics.rectangle("fill", side[1], edge[1], thickness * side[2], length * edge[2])
+        end
+    end
+end
+
 function Panel.placeholder(x, y, width, height, fade)
     Panel.fill(x, y, width, height, colors.white, config.hole.fill * fade)
     Panel.dashed(x, y, width, height, colors.white, config.hole.alpha * fade, love.timer.getTime() * config.hole.speed)

@@ -30,6 +30,7 @@ function PauseMenu.new(data)
         description = config.button.description
     })
     self.button:place(config.button.margin, config.button.margin)
+    self.button.bind = "pause"
     return self
 end
 
@@ -106,6 +107,20 @@ end
 
 function PauseMenu:contains(x, y)
     return self.button:contains(x, y)
+end
+
+function PauseMenu:targets(add)
+    if not self.active then return self.button:targets(add) end
+
+    for index = 1, #self.buttons do
+        local _, _, width, _, x, y = self:_row(index)
+        add({
+            x = x,
+            y = y,
+            width = width - config.pad * 2,
+            height = config.row.height
+        })
+    end
 end
 
 function PauseMenu:update(dt)

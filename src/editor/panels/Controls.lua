@@ -43,6 +43,21 @@ function Controls:buttonAt(x, y)
     end
 end
 
+function Controls:targets(add)
+    for _, button in ipairs(config.buttons) do
+        if self:_visible(button) then
+            local x, y = self:_position(button)
+            add({
+                x = x,
+                y = y,
+                width = config.slot,
+                height = config.slot,
+                bind = button.id
+            })
+        end
+    end
+end
+
 function Controls:draw()
     local renderer = self.renderer
     local hovered = not Widget.blocked and self:buttonAt(love.mouse.getPosition())

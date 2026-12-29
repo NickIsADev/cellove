@@ -44,6 +44,7 @@ function PuzzleScene.new(data)
     })
     self.landings = {}
     self.cleared = false
+    self.tick = 0
     return self
 end
 
@@ -104,7 +105,11 @@ function PuzzleScene:_lose()
 end
 
 function PuzzleScene:_watch(dt)
-    if not self.simulator:started() then
+    local tick = self.simulator.time.tick
+    local rewound = tick < self.tick
+    self.tick = tick
+
+    if rewound or not self.simulator:started() then
         self.timer, self.cleared = nil, false
     elseif self.timer then
         self.timer = self.timer - dt
@@ -223,6 +228,26 @@ function PuzzleScene:leave()
     self.toast:clear()
 end
 
+function PuzzleScene:context()
+    if self:_locked() then return "menu" end
+    return self.simulator:focus() and "playing" or "puzzle"
+end
+
+function PuzzleScene:targets(add)
+    if self.result.active then return self.result:targets(add) end
+
+    self.pauseMenu:targets(add)
+    if not self.pauseMenu.active then self.controls:targets(add) end
+end
+
+function PuzzleScene:covers(x, y)
+    return self.pauseMenu:contains(x, y) or self.controls:buttonAt(x, y)
+end
+
+function PuzzleScene:usable(id)
+    return id ~= "reset" or self.simulator:started()
+end
+
 function PuzzleScene:update(dt)
     self.renderer.camera:update(dt, self:_locked(), self.simulator:focus())
     self.simulator:update(dt)
@@ -315,6 +340,8 @@ function PuzzleScene:keypressed(key)
         self.simulator:toggle()
     elseif hotkeys:pressed("step", key) then
         self.simulator:step()
+    elseif hotkeys:pressed("back", key) then
+        self.simulator:back()
     elseif hotkeys:pressed("reset", key) then
         self.simulator:reset()
     elseif hotkeys:pressed("screenshot", key) then

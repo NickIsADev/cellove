@@ -151,6 +151,27 @@ function ColorPicker:update(dt)
     self.cancelButton:update(dt)
 end
 
+function ColorPicker:targets(add)
+    self:_layout()
+    local box = self.box
+
+    add({
+        x = box.squareX,
+        y = box.squareY,
+        width = config.square,
+        height = config.square
+    })
+    add({
+        x = box.barX,
+        y = box.squareY,
+        width = config.bar,
+        height = config.square
+    })
+    self.field:targets(add)
+    self.cancelButton:targets(add)
+    self.confirmButton:targets(add)
+end
+
 function ColorPicker:mousepressed(x, y, button)
     if not self.active then return false end
 

@@ -164,6 +164,16 @@ function StampList:update(dt)
     self.list:update(dt, not self.prompt.active)
 end
 
+function StampList:targets(add)
+    self.exit:targets(add)
+    self.folder:targets(add)
+    self.list:targets(add)
+    self.list:targets(add, function(...)
+        local x, y, size = deleteBox(...)
+        return x, y, size, size
+    end)
+end
+
 function StampList:mousepressed(x, y, button)
     if not self.active then return false end
 

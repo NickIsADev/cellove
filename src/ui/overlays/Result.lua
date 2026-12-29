@@ -87,6 +87,11 @@ function Result:update(dt)
     for _, item in ipairs(self.shown) do item:update(dt) end
 end
 
+function Result:targets(add)
+    self:_layout()
+    for _, item in ipairs(self.shown) do item:targets(add) end
+end
+
 function Result:mousepressed(x, y, button)
     if not self.active then return false end
     if button ~= 1 or not self:_ready() then return true end

@@ -259,6 +259,16 @@ return {
         },
         buttons = {
             {
+                id = "back",
+                texture = "nudger",
+                rotation = math.pi,
+                title = "Step Back",
+                description = "Rewinds the simulation by one tick.",
+                col = 2,
+                row = 0,
+                needsStart = true
+            },
+            {
                 id = "step",
                 texture = "nudger",
                 rotation = 0,

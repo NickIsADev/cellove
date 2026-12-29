@@ -23,6 +23,12 @@ return {
     },
 
     simulator = {
+        history = {
+            budget = 200000,
+            min = 2,
+            max = 64,
+            seeds = 1000000000
+        },
         subticks = {
             "thawer",
             "freezer",

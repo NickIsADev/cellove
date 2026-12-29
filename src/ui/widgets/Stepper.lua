@@ -81,6 +81,11 @@ function Stepper:place(x, y, width)
     self.trackWidth = math.max(1, plusX - config.gap - self.trackX)
 end
 
+function Stepper:targets(add)
+    self.minus:targets(add)
+    self.plus:targets(add)
+end
+
 function Stepper:mousepressed(x, y, button)
     if button ~= 1 then return false end
 

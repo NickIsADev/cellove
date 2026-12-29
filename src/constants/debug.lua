@@ -59,6 +59,109 @@ return {
                 flash = 0.25
             }
         },
+        controller = {
+            icon = 26,
+            gap = 4,
+            width = 232,
+            height = 164,
+            idle = 0.35,
+            trigger = { width = 48, height = 8 },
+            stick = { radius = 22, dot = 5 },
+            triggers = {
+                {
+                    axis = "triggerleft",
+                    button = "lefttrigger",
+                    x = 0
+                },
+                {
+                    axis = "triggerright",
+                    button = "righttrigger",
+                    x = 184
+                }
+            },
+            sticks = {
+                {
+                    side = "left",
+                    button = "leftstick",
+                    x = 76,
+                    y = 140
+                },
+                {
+                    side = "right",
+                    button = "rightstick",
+                    x = 156,
+                    y = 140
+                }
+            },
+            buttons = {
+                {
+                    button = "leftshoulder",
+                    x = 11,
+                    y = 12
+                },
+                {
+                    button = "rightshoulder",
+                    x = 195,
+                    y = 12
+                },
+                {
+                    button = "back",
+                    x = 84,
+                    y = 60
+                },
+                {
+                    button = "start",
+                    x = 122,
+                    y = 60
+                },
+                {
+                    button = "y",
+                    x = 180,
+                    y = 44
+                },
+                {
+                    button = "x",
+                    x = 154,
+                    y = 70
+                },
+                {
+                    button = "b",
+                    x = 206,
+                    y = 70
+                },
+                {
+                    button = "a",
+                    x = 180,
+                    y = 96
+                }
+            },
+            keys = {
+                {
+                    button = "dpup",
+                    label = "^",
+                    x = 26,
+                    y = 44
+                },
+                {
+                    button = "dpleft",
+                    label = "<",
+                    x = 0,
+                    y = 70
+                },
+                {
+                    button = "dpright",
+                    label = ">",
+                    x = 52,
+                    y = 70
+                },
+                {
+                    button = "dpdown",
+                    label = "v",
+                    x = 26,
+                    y = 96
+                }
+            }
+        },
         world = {
             font = 10,
             zoom = {
@@ -148,6 +251,7 @@ return {
                 api = "renderer: %s %s"
             },
             key = "key: %s",
+            pad = "pad: %s",
             click = "mouse %d: %d, %d",
             wheel = "wheel: %+d",
             input = "text: %s",

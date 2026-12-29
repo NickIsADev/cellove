@@ -350,6 +350,14 @@ function ContraptionsScene:update(dt)
     for _, button in ipairs(self.buttons) do button:update(dt) end
 end
 
+function ContraptionsScene:targets(add)
+    if self.prompt.active then return self.prompt:targets(add) end
+
+    self.back:targets(add)
+    for _, button in ipairs(self.buttons) do button:targets(add) end
+    self.list:targets(add)
+end
+
 function ContraptionsScene:mousepressed(x, y, button, _, presses)
     if self.prompt:mousepressed(x, y, button) then return end
     if button ~= 1 then return end

@@ -6,7 +6,7 @@ callbacks.pointer = {
     mousemoved = true,
     mousereleased = true
 }
-callbacks.all = { "update", "draw" }
+callbacks.all = { "update", "draw", "gamepadpressed", "gamepadreleased", "joystickremoved" }
 for _, name in ipairs(callbacks.forwarded) do
     callbacks.all[#callbacks.all + 1] = name
 end

@@ -32,6 +32,7 @@ TextField.__index = TextField
 function TextField.new(data)
     local self = setmetatable({}, TextField)
     self:setup({ renderer = data.renderer, width = data.width, height = config.height })
+    self.typable = true
     self.key = data.key
     self.label = data.label
     self.labelWidth = config.label

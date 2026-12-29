@@ -1,6 +1,7 @@
 local Grid = require("src/engine/simulation/Grid")
 local Movement = require("src/engine/simulation/Movement")
 local Effects = require("src/engine/simulation/Effects")
+local Timeline = require("src/engine/simulation/Timeline")
 local Events = require("src/engine/modding/Events")
 local Audio = require("src/engine/audio/Audio")
 local constants = require("src/constants")
@@ -29,6 +30,7 @@ function Simulator.new(data)
     self.interval = data.interval or constants.simulator.interval
     self.profile = { sim = 0, post = 0, memory = 0, moves = 0 }
     self.cursor = { x = 0, y = 0 }
+    self.timeline = Timeline.new(self)
     self:_rewind()
     return self
 end
@@ -39,7 +41,8 @@ function Simulator:_rewind()
     self.dying = {}
     self.stores = {}
     self.drag = nil
-    self.movement.queue = {}
+    self.movement.queue, self.movement.dead = {}, {}
+    self.timeline:reset()
     self.time = {
         tick = 0,
         subtick = 0,
@@ -126,8 +129,8 @@ end
 
 function Simulator:_input()
     local first, held = self.pressed, {}
-    self.pressed = nil
-    self.action, self.fired = self.fired, nil
+    local action = self.fired
+    self.pressed, self.fired = nil, nil
     if first then held[first] = true end
 
     for _, control in ipairs(constants.simulator.controls) do
@@ -137,17 +140,32 @@ function Simulator:_input()
         end
     end
 
-    self.held = held
-    return first
+    return {
+        first = first,
+        held = held,
+        action = action,
+        x = self.cursor.x,
+        y = self.cursor.y,
+        dragging = self.drag ~= nil
+    }
+end
+
+function Simulator:_apply(input)
+    self.input, self.held, self.action = input.first, input.held, input.action
+    self.cursor.x, self.cursor.y = input.x, input.y
+    if not input.dragging then self.drag = nil end
+end
+
+function Simulator:_finish()
+    repeat
+        self:_pass()
+    until self.time.subtick % self.maxSubticks == 0 and self.time.pass == 0
 end
 
 function Simulator:_tick()
     local profile, start, memory = self.profile, love.timer.getTime(), collectgarbage("count")
     self.movement.moves = 0
-
-    repeat
-        self:_pass()
-    until self.time.subtick % self.maxSubticks == 0 and self.time.pass == 0
+    self:_finish()
 
     local middle = love.timer.getTime()
     if self:_changed() then Audio.play("tick") end
@@ -161,11 +179,14 @@ function Simulator:_pass()
     local time, passes = self.time, constants.simulator.passes
 
     if time.pass == 0 then
-        self:save()
+        local fresh = time.subtick % self.maxSubticks == 0
+        if time.subtick == 0 then self:save() end
+        if fresh then self.timeline:begin(time.tick + 1) end
+
         time.subtick = time.subtick + 1
-        if (time.subtick - 1) % self.maxSubticks == 0 then
+        if fresh then
             time.tick = time.tick + 1
-            self.input = self:_input()
+            self:_apply(self.timeline:input(time.tick, function() return self:_input() end))
         end
     end
 
@@ -289,6 +310,27 @@ function Simulator:substep()
     end
 end
 
+function Simulator:back()
+    self:pause()
+    if not (self.time.subtick > 0 and self.timeline:back()) then return end
+
+    self.timer = self.interval
+    Audio.play("tick")
+    Events.emit("simulator:back", self)
+end
+
+function Simulator:restart()
+    self.time = { tick = 0, subtick = 0, pass = 0 }
+    self.stores, self.drag, self.dying = {}, nil, {}
+    self.movement.queue, self.movement.dead = {}, {}
+    self.grid:reset()
+end
+
+function Simulator:advance()
+    self:_sync()
+    self:_finish()
+end
+
 function Simulator:discard(cell)
     local index = utils.indexOf(self.dying, cell.arriving)
     if index then table.remove(self.dying, index) end
@@ -303,7 +345,10 @@ function Simulator:click(x, y, button)
         local cell = grid.order[i][(y - 1) * grid.width + x]
         if cell then
             cell.simulator = self
-            if cell:click(button) then return true end
+            if cell:click(button) then
+                self.timeline:mark()
+                return true
+            end
         end
     end
     return false
@@ -327,7 +372,7 @@ function Simulator:store(store)
 end
 
 function Simulator:save()
-    if self.time.subtick ~= 0 then return end
+    if self.time.subtick ~= 0 then return self.timeline:mark() end
     self.grid:save()
     self.stores = {}
 end

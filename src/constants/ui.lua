@@ -1,6 +1,24 @@
 return {
     ui = {
         disabled = 0.35,
+        capture = {
+            fade = 0.15,
+            shade = 0.55,
+            gap = 24,
+            margin = 32,
+            font = { title = 40, hint = 16 },
+            shader = [[
+uniform vec2 offset;
+
+vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
+{
+    vec4 sum = Texel(tex, uv) * 0.227027;
+    sum += (Texel(tex, uv + offset * 1.384615) + Texel(tex, uv - offset * 1.384615)) * 0.316216;
+    sum += (Texel(tex, uv + offset * 3.230769) + Texel(tex, uv - offset * 3.230769)) * 0.070270;
+    return sum * color;
+}
+]]
+        },
         hover = { speed = 30, growth = 0.15 },
         colors = {
             white = 0xFFFFFF,

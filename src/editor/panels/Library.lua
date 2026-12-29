@@ -80,6 +80,16 @@ function Library:_choose(class, index, x, y)
     end
 end
 
+function Library:targets(add)
+    CellBrowser.targets(self, add)
+    if self.dropdown.shown then return end
+
+    self.cells:targets(add, function(...)
+        local x, y, size = addBox(...)
+        return x, y, size, size
+    end)
+end
+
 function Library:open()
     CellBrowser.open(self, self.registry:list())
 end

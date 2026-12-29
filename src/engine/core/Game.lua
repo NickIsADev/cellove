@@ -70,6 +70,7 @@ local function boot()
     local Screenshots = require("src/engine/data/Screenshots")
     local Updates = require("src/engine/data/Updates")
     local Hotkeys = require("src/engine/data/Hotkeys")
+    local Binds = require("src/engine/data/Binds")
     local Audio = require("src/engine/audio/Audio")
     local Window = require("src/engine/graphics/Window")
     local Display = require("src/engine/graphics/Display")
@@ -78,11 +79,13 @@ local function boot()
     local Debug = require("src/engine/debug/Debug")
     local Events = require("src/engine/modding/Events")
     local hotkeys = Hotkeys.new({ settings = settings })
+    local binds = Binds.new({ settings = settings })
 
     local scenes = {
         menu = require("src/scenes/MenuScene"),
         options = require("src/scenes/OptionsScene"),
         hotkeys = require("src/scenes/HotkeysScene"),
+        binds = require("src/scenes/BindsScene"),
         packs = require("src/scenes/PacksScene"),
         mods = require("src/scenes/ModsScene"),
         contraptions = require("src/scenes/ContraptionsScene"),
@@ -122,6 +125,8 @@ local function boot()
         renderer = renderer,
         hotkeys = hotkeys,
         texturePacks = texturePacks,
+        settings = settings,
+        binds = binds,
         debug = Debug.new({ settings = settings, renderer = renderer, mods = mods, texturePacks = texturePacks })
     })
     local context = {
@@ -129,6 +134,7 @@ local function boot()
         renderer = renderer,
         settings = settings,
         hotkeys = hotkeys,
+        binds = binds,
         texturePacks = texturePacks,
         contraptions = contraptions,
         stamps = stamps,

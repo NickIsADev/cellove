@@ -454,7 +454,8 @@ function Movement:_trail(chain, x, y, dx, dy, force, row, strict)
     local wx, wy = -dx, -dy
     while true do
         local walk = self:_route(x, y, wx, wy, true, placed)
-        while row and walk and not walk.target and self.grid:bounds(walk.x, walk.y) do
+        for _ = 1, constants.grid.limits.max do
+            if not (row and walk and not walk.target and self.grid:bounds(walk.x, walk.y)) then break end
             walk = self:_route(walk.x, walk.y, walk.dx, walk.dy, true, placed)
         end
 
@@ -632,9 +633,10 @@ function Movement:_push(x, y, dx, dy, options)
     self.limit, self.bend = options.limit, options.bend
     local line = self:_line(move.x, move.y, move.dx, move.dy, force, chain)
     self.limit, self.bend = limit, bend
-    if not line then return false end
+    if line and options.row then self:_extend(chain, force) end
 
-    if options.row then self:_extend(chain, force) end
+    anchor.x = nil
+    if not line then return false end
 
     self:_drive(chain, "push")
     self:_shift(chain)
@@ -808,7 +810,7 @@ function Movement:_flank(x, y, dx, dy, options)
 end
 
 function Movement:push(x, y, dx, dy, options)
-    return self:_post(self._push, x, y, dx, dy, options)
+    return self.grid:bounds(x, y) and self:_post(self._push, x, y, dx, dy, options)
 end
 
 function Movement:grab(x, y, dx, dy, options)

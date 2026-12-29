@@ -128,7 +128,11 @@ end
 
 function Debug:_keypressed(key, _, repeated)
     if key == config.key then return self.settings:set("debug", not self.enabled) end
-    if not repeated then self:_log(string.format(text.key, key)) end
+    if not repeated and key:sub(1, 1) ~= constants.hotkeys.action then self:_log(string.format(text.key, key)) end
+end
+
+function Debug:_gamepadpressed(button)
+    self:_log(string.format(text.pad, button))
 end
 
 function Debug:_mousepressed(_, _, button)
@@ -338,14 +342,12 @@ function Debug:_drawMouse(x, y)
     love.graphics.line(x, y + mouse.split, x + mouse.width, y + mouse.split)
 end
 
-function Debug:_drawInput()
+function Debug:_drawKeys(font)
     local w, h = love.graphics.getDimensions()
     local input, key = config.input, config.input.key
-    local font = self.renderer:font(config.font)
     local caps, width, height = layoutKeys(font)
     local x, y = w - input.right - width, h - input.bottom - height
 
-    love.graphics.setFont(font)
     for _, cap in ipairs(caps) do
         local down = love.keyboard.isDown(unpack(cap.keys))
         local capX, capY = x + cap.x, y + cap.y
@@ -358,6 +360,66 @@ function Debug:_drawInput()
         love.graphics.print(cap.label, capX + (cap.width - font:getWidth(cap.label)) / 2, capY + (key.size - font:getHeight()) / 2)
     end
     self:_drawMouse(x - input.gap - input.mouse.width, y)
+    return y
+end
+
+function Debug:_drawIcon(folder, button, x, y, down)
+    local size = config.controller.icon
+    local texture = self.renderer.textures.ui[folder .. button]
+
+    love.graphics.setColor(utils.fromHex(colors.white, down and 1 or config.controller.idle))
+    love.graphics.draw(texture, x, y, 0, size / texture:getWidth(), size / texture:getHeight())
+end
+
+function Debug:_drawPad(joystick, folder)
+    local w, h = love.graphics.getDimensions()
+    local layout, input = config.controller, config.input
+    local x, y = w - input.right - layout.width, h - input.bottom - layout.height
+    local font = love.graphics.getFont()
+
+    Panel.draw(x - layout.gap, y - layout.gap, layout.width + layout.gap * 2, layout.height + layout.gap * 2, { alpha = config.alpha })
+
+    for _, spec in ipairs(layout.triggers) do
+        local value = joystick:getGamepadAxis(spec.axis)
+
+        Panel.fill(x + spec.x, y, layout.trigger.width, layout.trigger.height, colors.dark, 1)
+        Panel.fill(x + spec.x, y, layout.trigger.width * value, layout.trigger.height, colors.accent, 1)
+    end
+
+    for _, spec in ipairs(layout.buttons) do
+        self:_drawIcon(folder, spec.button, x + spec.x, y + spec.y, joystick:isGamepadDown(spec.button))
+    end
+
+    for _, spec in ipairs(layout.keys) do
+        local down = joystick:isGamepadDown(spec.button)
+        local keyX, keyY = x + spec.x, y + spec.y
+
+        Panel.draw(keyX, keyY, layout.icon, layout.icon, { fill = down and colors.accent or colors.panel })
+        love.graphics.setColor(utils.fromHex(down and colors.dark or colors.white))
+        love.graphics.print(spec.label, keyX + (layout.icon - font:getWidth(spec.label)) / 2, keyY + (layout.icon - font:getHeight()) / 2)
+    end
+
+    local stick = layout.stick
+    for _, spec in ipairs(layout.sticks) do
+        local cx, cy = x + spec.x, y + spec.y
+        local ax, ay = joystick:getGamepadAxis(spec.side .. "x"), joystick:getGamepadAxis(spec.side .. "y")
+
+        love.graphics.setColor(utils.fromHex(joystick:isGamepadDown(spec.button) and colors.accent or colors.border))
+        love.graphics.circle("line", cx, cy, stick.radius)
+        love.graphics.circle("line", cx, cy, stick.radius * constants.gamepad.deadzone)
+        love.graphics.setColor(utils.fromHex(colors.white))
+        love.graphics.circle("fill", cx + ax * stick.radius, cy + ay * stick.radius, stick.dot)
+    end
+    return y
+end
+
+function Debug:_drawInput(device)
+    local w = love.graphics.getWidth()
+    local input, font = config.input, self.renderer:font(config.font)
+    local joystick = device:device()
+
+    love.graphics.setFont(font)
+    local y = joystick and self:_drawPad(joystick, device:folder()) or self:_drawKeys(font)
 
     local lineHeight = font:getHeight() + config.log.gap
     for index, entry in ipairs(self.log) do
@@ -405,7 +467,7 @@ function Debug:draw(manager)
     self:_drawClicks()
     self:_drawDrags()
     self:_drawPanels()
-    self:_drawInput()
+    self:_drawInput(manager.input)
 
     love.graphics.setFont(previousFont)
     love.graphics.setColor(utils.fromHex(colors.white))

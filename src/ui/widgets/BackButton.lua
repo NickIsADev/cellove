@@ -19,6 +19,7 @@ function BackButton.new(renderer)
         labelGap = config.gap
     })
     button:place(config.margin, config.margin)
+    button.bind = "back"
     return button
 end
 

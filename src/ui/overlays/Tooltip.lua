@@ -58,6 +58,12 @@ function Tooltip:draw(title, description)
     bx = math.max(0, bx)
     by = math.max(0, by)
 
+    Tooltip.area = {
+        x = bx,
+        y = by,
+        width = boxW,
+        height = boxH
+    }
     Panel.draw(bx, by, boxW, boxH, { alpha = 1 })
 
     love.graphics.setColor(utils.fromHex(colors.white))

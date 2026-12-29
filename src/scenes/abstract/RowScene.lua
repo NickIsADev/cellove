@@ -123,6 +123,14 @@ function RowScene:update(dt)
     self.prompt:update(dt)
 end
 
+function RowScene:targets(add)
+    if self.prompt.active then return self.prompt:targets(add) end
+
+    self.back:targets(add)
+    self.reset:targets(add)
+    self.list:targets(add, function(x, y, _, height) return x, y + height / 2, config.row.pad * 2, height / 2 end)
+end
+
 function RowScene:mousepressed(x, y, button)
     if self.prompt:mousepressed(x, y, button) then return end
     if button ~= 1 then return end

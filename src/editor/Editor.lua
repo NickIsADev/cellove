@@ -126,6 +126,7 @@ function Editor:_restore(x, y, state, layer)
 end
 
 function Editor:_record(undo)
+    self.simulator.timeline:mark()
     self.stroke = self.stroke or {}
     self.stroke[#self.stroke + 1] = undo
 end
@@ -145,10 +146,6 @@ function Editor:_toolAt(key)
     for _, tool in ipairs(config.tools.list) do
         if self.hotkeys:pressed(tool.id, key) then return tool.id end
     end
-end
-
-function Editor:_overUi(x, y)
-    return self.toolbar:contains(x, y) or self.panel:contains(x, y) or self.properties:contains(x, y) or self.pauseMenu:contains(x, y) or self.controls:buttonAt(x, y)
 end
 
 function Editor:_drawLabel()
@@ -311,11 +308,16 @@ function Editor:_pickTile(gx, gy)
     end
 end
 
-function Editor:_edit(gx, gy)
-    local cell = self.simulator.grid:top(gx, gy)
+function Editor:_fields(cell)
     local class = cell and getmetatable(cell)
     local fields = class and Properties.specs(class.properties, cell.props, class)
-    if not (fields and #fields > 0) then return false end
+    if fields and #fields > 0 then return fields, class end
+end
+
+function Editor:_edit(gx, gy)
+    local cell = self.simulator.grid:top(gx, gy)
+    local fields, class = self:_fields(cell)
+    if not fields then return false end
 
     self.prompt:open({
         title = class.title,
@@ -329,6 +331,70 @@ function Editor:_edit(gx, gy)
     return true
 end
 
+function Editor:covers(x, y)
+    return self.toolbar:contains(x, y) or self.panel:contains(x, y) or self.properties:contains(x, y) or self.pauseMenu:contains(x, y) or self.controls:buttonAt(x, y)
+end
+
+function Editor:cancellable()
+    return self.properties:typing() or self.tool == self.tools.selector and (self.tool.area or self.tool.pasting)
+end
+
+function Editor:usable(id)
+    if id == "undo" then return self:cancellable() or #self.history > 0 end
+    if id == "reset" then return self.simulator:started() end
+    if id == "place" then return self.toolId ~= "brush" or self.selected ~= nil end
+    if id ~= "pick" and id ~= "edit" then return true end
+
+    local gx, gy = self.renderer.camera:screenToGrid(love.mouse.getPosition())
+    local cell = self.simulator.grid:top(gx, gy)
+    if id == "edit" then return self:_fields(cell) ~= nil end
+    return cell ~= nil or self.markers:placeableAt(gx, gy) ~= nil
+end
+
+function Editor:wheel(kind)
+    local items = {}
+
+    if kind == "cells" then
+        for index, class in ipairs(self.toolbar:cells()) do
+            items[index] = {
+                folder = "cells",
+                texture = class:preview(self.properties:values(class)),
+                rotation = self.targetRotation * math.pi / 2,
+                title = class.title,
+                selected = class == self.selected,
+                run = function()
+                    local held = class == self.selected and self.toolId == "brush"
+                    self:select(not held and class or nil)
+                end
+            }
+        end
+        return items
+    end
+
+    for index, tool in ipairs(config.tools.list) do
+        items[index] = {
+            folder = "ui",
+            texture = tool.texture,
+            title = tool.title,
+            selected = tool.id == self.toolId,
+            run = function() self:setTool(tool.id) end
+        }
+    end
+    return items
+end
+
+function Editor:targets(add)
+    for _, overlay in ipairs({ self.prompt, self.picker, self.library, self.stampList, self.toolMenu, self.pauseMenu }) do
+        if overlay.active or overlay.cellPicker and overlay.cellPicker.active then return overlay:targets(add) end
+    end
+
+    self.pauseMenu:targets(add)
+    self.toolbar:targets(add)
+    self.panel:targets(add)
+    self.properties:targets(add)
+    self.controls:targets(add)
+end
+
 function Editor:select(class)
     self.selected = class
     if class then self:setTool("brush") end
@@ -340,6 +406,10 @@ function Editor:selection()
 end
 
 function Editor:setTool(id)
+    if self.drag then
+        self.drag = nil
+        self:commit()
+    end
     if self.tool then self.tool:leave() end
 
     self.tool = self.tools[id]
@@ -459,6 +529,8 @@ function Editor:keypressed(key)
         return true
     elseif key == "escape" then
         self.pauseMenu:open()
+    elseif key == constants.hotkeys.action .. "edit" then
+        self:_edit(self.renderer.camera:screenToGrid(love.mouse.getPosition()))
     elseif hotkeys:pressed("library", key) then
         self.library:open()
     elseif hotkeys:pressed("toolMenu", key) then
@@ -557,7 +629,7 @@ end
 function Editor:draw()
     local mx, my = love.mouse.getPosition()
     local gx, gy
-    if not (self:typing() or self:_overUi(mx, my)) then
+    if not (self:typing() or self:covers(mx, my)) then
         gx, gy = self.renderer.camera:screenToGrid(mx, my)
     end
 

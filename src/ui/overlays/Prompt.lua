@@ -51,6 +51,7 @@ function Prompt.new(renderer)
 
     self.confirmButton = makeButton(renderer, "checkmark", colors.accent, config.text.confirm)
     self.cancelButton = makeButton(renderer, "x", colors.danger, config.text.cancel)
+    self.confirmButton.bind, self.cancelButton.bind = "confirm", "back"
     return self
 end
 
@@ -192,6 +193,20 @@ function Prompt:update(dt)
     self.cancelButton:update(dt)
     for _, input in ipairs(self.inputs) do input:update(dt) end
     Widget.blocked = true
+end
+
+function Prompt:targets(add)
+    if self.cellPicker.active then return self.cellPicker:targets(add) end
+    if not self.active then return end
+
+    self:_layout()
+    local open = Dropdown.owner(self.inputs)
+    if open then return open.menu:targets(add) end
+
+    if self.field then self.field:targets(add) end
+    for _, input in ipairs(self.inputs) do input:targets(add) end
+    self.cancelButton:targets(add)
+    self.confirmButton:targets(add)
 end
 
 function Prompt:mousepressed(x, y, button)

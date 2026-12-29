@@ -1,7 +1,7 @@
 return {
     display = {
         base = { width = 1280, height = 720 },
-        step = 0.5
+        slack = 0.15
     },
 
     window = {

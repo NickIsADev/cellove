@@ -72,7 +72,13 @@ function Audio.new(data)
     end)
 end
 
+function Audio.mute(muted)
+    state.muted = muted
+end
+
 function Audio.play(name)
+    if state.muted then return end
+
     local sound = state.sounds[name]
     if not sound then
         sound = love.audio.newSource(find(config.sfx, name .. config.extension), "static")
@@ -82,6 +88,11 @@ function Audio.play(name)
     sound:stop()
     sound:setVolume(state.volume.sfx)
     sound:play()
+    if state.listener then state.listener(name) end
+end
+
+function Audio.listen(callback)
+    state.listener = callback
 end
 
 function Audio.update()

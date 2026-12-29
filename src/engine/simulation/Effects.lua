@@ -31,7 +31,7 @@ function Effects.run(grid, effect, subtick, direction)
     for cell in pairs(grid.effected) do
         if cell:effect(effect) then cells[#cells + 1] = cell end
     end
-    if effect.directional then table.sort(cells, order(direction)) end
+    table.sort(cells, order(direction))
 
     for _, cell in ipairs(cells) do
         local value = cell:effect(effect)

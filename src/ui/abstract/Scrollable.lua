@@ -1,9 +1,12 @@
 local Panel = require("src/ui/Panel")
 local constants = require("src/constants")
 local utils = require("src/utils")
+local VirtualInput = require("src/engine/input/VirtualInput")
 
 local config = constants.ui.list
 local colors = constants.ui.colors
+
+local hints = constants.gamepad.hints
 
 local Scrollable = {}
 Scrollable.__index = Scrollable
@@ -83,6 +86,7 @@ function Scrollable:drawItem(index, item, x, y, width, height)
 end
 
 function Scrollable:place(x, y, width, height)
+    if VirtualInput.cursor then height = math.min(height, love.graphics.getHeight() - hints.icon - hints.margin * 2 - y) end
     self.x, self.y, self.width, self.height = x, y, width, height
     self:_measure()
 end
@@ -104,6 +108,41 @@ function Scrollable:rowAt(x, y)
     for index = 1, #self.items do
         local rowY = self:_rowY(index)
         if y >= rowY and y <= rowY + self:heightOf(index) then return index end
+    end
+end
+
+function Scrollable:targets(add, part)
+    local _, top, _, view = self:_inner()
+    local function shown(index)
+        local y = self:_rowY(index)
+        return y + self:heightOf(index) > top and y < top + view
+    end
+
+    local function beside(index, step)
+        repeat index = index + step until not (self.items[index] and self.items[index].inert)
+        return self.items[index] and shown(index)
+    end
+
+    for index, item in ipairs(self.items) do
+        local function rect()
+            local x, y, width, height = self:bounds(index)
+            if part then return part(x, y, width, height, item) end
+            return x, y, width, height
+        end
+
+        local x, y, width, height = rect()
+        if x and not item.inert and (shown(index) or beside(index, -1) or beside(index, 1)) then
+            add({
+                x = x,
+                y = y,
+                width = width,
+                height = height,
+                reveal = function()
+                    self:reveal(index)
+                    return rect()
+                end
+            })
+        end
     end
 end
 

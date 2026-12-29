@@ -5,7 +5,9 @@ local graphics, mouse = love.graphics, love.mouse
 local real = {
     dimensions = graphics.getDimensions,
     position = mouse.getPosition,
-    scissor = graphics.setScissor
+    scissor = graphics.setScissor,
+    print = graphics.print,
+    printf = graphics.printf
 }
 
 local Display = { scale = 1, user = 1 }
@@ -21,7 +23,7 @@ function Display.refresh()
     local w, h = real.dimensions()
     local fit = math.min(w / config.base.width, h / config.base.height)
 
-    Display.scale = Display.user * math.max(1, math.floor(fit / config.step) * config.step)
+    Display.scale = Display.user * math.max(1, math.floor(fit + config.slack))
 end
 
 function Display.size()
@@ -38,7 +40,7 @@ end
 
 function graphics.getDimensions()
     local w, h = real.dimensions()
-    return w / Display.scale, h / Display.scale
+    return math.ceil(w / Display.scale / 2) * 2, math.ceil(h / Display.scale / 2) * 2
 end
 
 function graphics.getWidth()
@@ -47,6 +49,20 @@ end
 
 function graphics.getHeight()
     return select(2, graphics.getDimensions())
+end
+
+local function snap(x, y)
+    local sx, sy = graphics.transformPoint(x, y)
+    return graphics.inverseTransformPoint(math.floor(sx + 0.5), math.floor(sy + 0.5))
+end
+
+for _, name in ipairs({ "print", "printf" }) do
+    graphics[name] = function(text, x, y, ...)
+        if type(x) ~= "number" then return real[name](text, x, y, ...) end
+
+        x, y = snap(x, y or 0)
+        return real[name](text, x, y, ...)
+    end
 end
 
 function graphics.setScissor(x, y, w, h)

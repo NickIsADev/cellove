@@ -184,6 +184,12 @@ function ToolPanel:update(dt)
     end
 end
 
+function ToolPanel:targets(add)
+    for _, widget in ipairs(self.tool.widgets) do
+        widget:targets(add)
+    end
+end
+
 function ToolPanel:mousepressed(x, y, button)
     if not self:contains(x, y) then return false end
 

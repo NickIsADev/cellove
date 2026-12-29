@@ -45,6 +45,7 @@ api.off("simulator:tick", onTick)
 | `simulator:tick` | `simulator` | the simulation finished a tick |
 | `simulator:play` | `simulator` | the simulation starts running |
 | `simulator:pause` | `simulator` | the simulation is paused |
+| `simulator:back` | `simulator` | the simulation was rewound by one tick |
 | `simulator:reset` | `simulator` | the simulation is reset to its start |
 | `simulator:load` | `simulator, data` | a contraption is loaded into the simulation |
 | `editor:commit` | `editor` | an edit is committed |

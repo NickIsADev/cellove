@@ -17,6 +17,7 @@ local rows = {
         height = 48,
         gap = 12,
         bottom = 8,
+        reset = 28,
         pad = 16,
         margin = 16
     }
@@ -74,10 +75,11 @@ options.pages = {
             page = "audio"
         },
         {
-            title = "Hotkeys",
-            description = "Manage the keyboard shortcuts.",
+            title = "Input",
+            description = "Manage keyboard shortcuts and controller settings.",
             kind = "link",
-            scene = "hotkeys"
+            scene = "options",
+            page = "input"
         },
         {
             title = "Texture Packs",
@@ -182,6 +184,58 @@ options.pages = {
             min = 5,
             max = 100,
             format = percent
+        }
+    }),
+    input = page("Input", {
+        {
+            title = "Hotkeys",
+            description = "Manage the keyboard shortcuts.",
+            kind = "link",
+            scene = "hotkeys"
+        },
+        {
+            title = "Controller Binds",
+            description = "Manage what each controller button does.",
+            kind = "link",
+            scene = "binds"
+        },
+        {
+            key = "cursorSpeed",
+            title = "Cursor Speed",
+            description = "How fast the stick moves the cursor.",
+            kind = "slider",
+            min = 50,
+            max = 200,
+            format = percent
+        },
+        {
+            key = "cursorSnap",
+            title = "Cursor Snapping",
+            description = "Settles the cursor onto the middle of a cell when the stick is let go.",
+            kind = "toggle"
+        },
+        {
+            key = "rumble",
+            title = "Vibration",
+            description = "How strongly the controller vibrates.",
+            kind = "slider",
+            min = 0,
+            max = 100,
+            format = percent
+        },
+        {
+            key = "buttonHints",
+            title = "Button Prompts",
+            description = "Shows what each button does while a controller is in use.",
+            kind = "toggle"
+        },
+        {
+            key = "buttonIcons",
+            title = "Button Icons",
+            description = "Which controller's buttons are drawn. Auto follows the one in use.",
+            kind = "choice",
+            values = { "auto", "xbox", "playstation", "nintendo", "steam" },
+            names = { "Auto", "Xbox", "PlayStation", "Nintendo", "Steam Deck" }
         }
     }),
     audio = page("Audio", {

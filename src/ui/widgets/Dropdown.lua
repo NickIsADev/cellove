@@ -80,6 +80,10 @@ function Dropdown:contains(x, y)
     return self.shown and utils.inside(x, y, self.list.x, self.list.y, self.list.width, self.list.height)
 end
 
+function Dropdown:targets(add)
+    self.list:targets(add)
+end
+
 function Dropdown:update(dt)
     local goal = self.shown and 1 or 0
     self.t = utils.lerp(self.t, goal, math.min(1, config.speed * dt))

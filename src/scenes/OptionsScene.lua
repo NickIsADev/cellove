@@ -21,7 +21,8 @@ function OptionsScene.new(data)
     self.drawers = {
         link = self._drawLink,
         slider = self._drawSlider,
-        toggle = self._drawToggle
+        toggle = self._drawToggle,
+        choice = self._drawChoice
     }
     return self
 end
@@ -123,9 +124,25 @@ function OptionsScene:_drawToggle(index, row, x, y, width, height)
     love.graphics.draw(texture, x + width - layout.row.pad - toggle.size, y + (height - toggle.size) / 2, 0, scale, scale)
 end
 
+function OptionsScene:_drawChoice(index, row, x, y, width, height)
+    local font = self:_drawFrame(index, row, x, y, width, height)
+    local text = row.names[utils.indexOf(row.values, self.settings:get(row.key)) or 1]
+
+    love.graphics.setColor(utils.fromHex(colors.white))
+    love.graphics.print(text, x + width - layout.row.pad - font:getWidth(text), y + (height - font:getHeight()) / 2)
+end
+
+function OptionsScene:_cycle(row, step)
+    local index = utils.indexOf(row.values, self.settings:get(row.key)) or 1
+    self.settings:set(row.key, row.values[(index - 1 + step) % #row.values + 1])
+end
+
 function OptionsScene:_press(index, row, x)
     if row.kind == "toggle" then
         self.settings:set(row.key, not self.settings:get(row.key))
+        Audio.play("click")
+    elseif row.kind == "choice" then
+        self:_cycle(row, 1)
         Audio.play("click")
     elseif row.kind == "slider" then
         local left, span = self:_sliderBounds(index)
@@ -161,16 +178,22 @@ function OptionsScene:leave()
     love.keyboard.setKeyRepeat(self.keyRepeat)
 end
 
-function OptionsScene:keypressed(key)
-    local step = config.steps[key]
-    local index = step and not self.prompt.active and self.list:rowAt(love.mouse.getPosition())
+function OptionsScene:nudge(dx)
+    local index = dx ~= 0 and not self.prompt.active and self.list:rowAt(love.mouse.getPosition())
     local row = index and self.rows[index]
 
     if row and row.kind == "slider" then
-        self.settings:set(row.key, utils.clamp(self.settings:get(row.key) + step, row.min, row.max))
+        self.settings:set(row.key, utils.clamp(self.settings:get(row.key) + dx, row.min, row.max))
+    elseif row and row.kind == "choice" then
+        self:_cycle(row, dx)
     else
-        RowScene.keypressed(self, key)
+        return false
     end
+    return true
+end
+
+function OptionsScene:keypressed(key)
+    if not self:nudge(config.steps[key] or 0) then RowScene.keypressed(self, key) end
 end
 
 function OptionsScene:mousemoved(x, y)

@@ -48,7 +48,7 @@ function Hotkeys:chord(key)
 end
 
 function Hotkeys:pressed(id, key)
-    return self:chord(key) == self:get(id)
+    return key == config.action .. id or self:chord(key) == self:get(id)
 end
 
 function Hotkeys:down(id)
@@ -76,6 +76,14 @@ function Hotkeys:taken(chord, id)
     for _, other in ipairs(self.list) do
         if other.id ~= id and self:get(other.id) == chord then return true end
     end
+end
+
+function Hotkeys:changed(id)
+    return self:get(id) ~= self.settings.defaults[config.prefix .. id]
+end
+
+function Hotkeys:restore(id)
+    self:bind(id, self.settings.defaults[config.prefix .. id])
 end
 
 function Hotkeys:bind(id, chord)

@@ -5,6 +5,7 @@ local Lift = require("src/ui/decor/Lift")
 local Shine = require("src/ui/decor/Shine")
 local Tooltip = require("src/ui/overlays/Tooltip")
 local Audio = require("src/engine/audio/Audio")
+local VirtualInput = require("src/engine/input/VirtualInput")
 local constants = require("src/constants")
 local utils = require("src/utils")
 
@@ -49,6 +50,7 @@ function Toolbar.new(data)
     self.library = button(data.renderer, config.library)
     self.prev = button(data.renderer, config.arrow, math.pi)
     self.next = button(data.renderer, config.arrow)
+    self.picker.bind, self.library.bind = "toolWheel", "library"
 
     data.settings:listen("toolbar", function(layout) self:_parse(layout) end)
     self:_migrate()
@@ -76,6 +78,10 @@ function Toolbar:_store()
         ids[#ids + 1] = class.id
     end
     self.settings:set("toolbar", table.concat(ids, ","))
+end
+
+function Toolbar:_compact()
+    return VirtualInput.cursor ~= nil
 end
 
 function Toolbar:_reserve()
@@ -321,12 +327,45 @@ end
 
 function Toolbar:contains(x, y)
     local box = self.open and self:_recent()
-    return y >= love.graphics.getHeight() - config.height or box and utils.inside(x, y, box.x, box.y, box.width, box.height)
+    if box and utils.inside(x, y, box.x, box.y, box.width, box.height) then return true end
+    if self:_compact() then return self.picker:contains(x, y) or self.library:contains(x, y) or self:_overInfo(x, y) end
+
+    return y >= love.graphics.getHeight() - config.height
 end
 
 function Toolbar:slotAt(x, y)
+    if self:_compact() then return end
+
     for _, slot in ipairs(self:_view().slots) do
         if slot.shown and utils.inside(x, y, slot.x, slot.y, config.slot, config.slot) then return slot.class end
+    end
+end
+
+function Toolbar:cells()
+    return self.items
+end
+
+function Toolbar:targets(add)
+    local function slot(x, y)
+        add({
+            x = x,
+            y = y,
+            width = config.slot,
+            height = config.slot
+        })
+    end
+
+    self.picker:targets(add)
+    self.library:targets(add)
+    if #self.history == 0 then return end
+
+    slot(love.graphics.getWidth() - config.pad - config.slot, self:_rowY())
+
+    local box = self.open and self:_recent()
+    if not box then return end
+
+    for _, item in ipairs(box.slots) do
+        slot(item.x, item.y)
     end
 end
 
@@ -431,6 +470,14 @@ function Toolbar:mousereleased(x, y, button)
 end
 
 function Toolbar:draw(rotation)
+    if self:_compact() then
+        self.picker:draw()
+        self.library:draw()
+        self:_drawInfo(rotation)
+        self:_drawRecent(rotation)
+        return love.graphics.setColor(utils.fromHex(colors.white))
+    end
+
     local w, h = love.graphics.getDimensions()
     local view = self:_view()
 

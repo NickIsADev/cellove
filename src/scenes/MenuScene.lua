@@ -143,8 +143,8 @@ function MenuScene:_drawTitle()
     local logoSize = textHeight * config.title.logo.scale
     local logoScale = logoSize / logoWidth
 
-    local left = (w - (logoSize + config.title.logo.gap + widest)) / 2
-    local top = h * config.title.y - textHeight / 2 + math.sin(self.time * config.title.bob.speed) * config.title.bob.height
+    local left = math.floor((w - (logoSize + config.title.logo.gap + widest)) / 2)
+    local top = math.floor(h * config.title.y - textHeight / 2 + math.sin(self.time * config.title.bob.speed) * config.title.bob.height)
     local textLeft = left + logoSize + config.title.logo.gap
 
     utils.drawShadowed(function(ox, oy)
@@ -333,6 +333,17 @@ function MenuScene:update(dt)
     self.galleryButton:update(dt)
 end
 
+function MenuScene:targets(add)
+    if self.prompt.active then return self.prompt:targets(add) end
+    if self.credits then return end
+
+    for _, button in ipairs(self.buttons) do button:targets(add) end
+    self.quitButton:targets(add)
+    self.creditsButton:targets(add)
+    self.discordButton:targets(add)
+    self.galleryButton:targets(add)
+end
+
 function MenuScene:mousepressed(x, y, button)
     if self.prompt:mousepressed(x, y, button) or button ~= 1 then return end
 
@@ -352,6 +363,10 @@ function MenuScene:mousepressed(x, y, button)
     for _, icon in ipairs(self.buttons) do
         if icon:hit(x, y) then return self:_activate(icon) end
     end
+end
+
+function MenuScene:usable(id)
+    return id ~= "back" or self.prompt.active or self.credits
 end
 
 function MenuScene:keypressed(key)

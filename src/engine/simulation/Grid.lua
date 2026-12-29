@@ -1,4 +1,5 @@
 local constants = require("src/constants")
+local utils = require("src/utils")
 
 local layers, main = constants.grid.layers, constants.grid.layer
 
@@ -233,7 +234,7 @@ function Grid:snapshot()
                 cells[#cells + 1] = {
                     class = getmetatable(cell),
                     rotation = cell.rotation,
-                    props = cell.props,
+                    props = utils.copy(cell.props),
                     x = cell.x,
                     y = cell.y
                 }

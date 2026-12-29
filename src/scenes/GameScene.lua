@@ -168,6 +168,31 @@ function GameScene:debugInfo()
     return lines
 end
 
+function GameScene:wheel(kind)
+    return self.editor:wheel(kind)
+end
+
+function GameScene:context()
+    if self.editor:typing() then return "menu" end
+    return self.simulator:focus() and "playing" or "editor"
+end
+
+function GameScene:targets(add)
+    self.editor:targets(add)
+end
+
+function GameScene:covers(x, y)
+    return self.editor:covers(x, y)
+end
+
+function GameScene:cancellable()
+    return self.editor:cancellable()
+end
+
+function GameScene:usable(id)
+    return self.editor:typing() or self.editor:usable(id)
+end
+
 function GameScene:update(dt)
     self.renderer.camera:update(dt, self.editor:typing(), self.simulator:focus())
     self.editor:update(dt)
@@ -216,6 +241,8 @@ function GameScene:keypressed(key)
         self.simulator:toggle()
     elseif hotkeys:pressed("step", key) then
         self.simulator:step()
+    elseif hotkeys:pressed("back", key) then
+        self.simulator:back()
     elseif hotkeys:pressed("substep", key) then
         self.simulator:substep()
     elseif hotkeys:pressed("reset", key) then

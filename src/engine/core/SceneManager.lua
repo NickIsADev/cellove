@@ -2,6 +2,7 @@ local constants = require("src/constants")
 local Events = require("src/engine/modding/Events")
 local Audio = require("src/engine/audio/Audio")
 local Display = require("src/engine/graphics/Display")
+local InputManager = require("src/engine/input/InputManager")
 local utils = require("src/utils")
 
 local config = constants.scene
@@ -28,6 +29,12 @@ function SceneManager.new(data)
     self.fade = 0
     self.hold = 0
     self.clock = 0
+    self.input = InputManager.new({
+        manager = self,
+        renderer = data.renderer,
+        settings = data.settings,
+        binds = data.binds
+    })
     return self
 end
 
@@ -41,6 +48,7 @@ function SceneManager:_enter(name, data)
     end
 
     self.current, self.name = scene, name
+    self.input:entered()
     if scene.enter then scene:enter(previous, data) end
     Events.emit("scene:enter", name, data)
 end
@@ -75,10 +83,10 @@ for _, name in ipairs(config.callbacks.forwarded) do
     local event = "game:" .. name
 
     SceneManager[name] = function(self, ...)
-        self.debug:record(name, ...)
+        self.input:observe(name, ...)
 
-        if pointer then return self:_dispatch(event, name, Display.point(...)) end
-        return self:_dispatch(event, name, ...)
+        if pointer then return self:send(name, Display.point(...)) end
+        return self:send(name, ...)
     end
 end
 
@@ -91,6 +99,23 @@ function SceneManager:keypressed(key, scancode, repeated)
         end
     end
     return keypressed(self, key, scancode, repeated)
+end
+
+function SceneManager:send(name, ...)
+    self.debug:record(name, ...)
+    return self:_dispatch("game:" .. name, name, ...)
+end
+
+function SceneManager:gamepadpressed(joystick, button)
+    self.input:press(joystick, button)
+end
+
+function SceneManager:gamepadreleased(joystick, button)
+    self.input:release(joystick, button)
+end
+
+function SceneManager:joystickremoved(joystick)
+    self.input:removed(joystick)
 end
 
 function SceneManager:register(name, scene)
@@ -123,6 +148,7 @@ function SceneManager:update(dt)
     dt = math.min(dt, config.maxDelta)
     self.clock = self.clock + dt
     Audio.update()
+    self.input:update(dt)
 
     if self.pending then
         self.fade = math.min(1, self.fade + dt / config.fade.time)
@@ -153,6 +179,7 @@ function SceneManager:draw()
     Events.emit("game:draw")
 
     self.debug:draw(self)
+    self.input:draw()
 
     if self.fade > 0 then
         love.graphics.setColor(0, 0, 0, self.fade)

@@ -6,6 +6,7 @@ local Panel = require("src/ui/Panel")
 local Shine = require("src/ui/decor/Shine")
 local Tooltip = require("src/ui/overlays/Tooltip")
 local Audio = require("src/engine/audio/Audio")
+local VirtualInput = require("src/engine/input/VirtualInput")
 local constants = require("src/constants")
 local utils = require("src/utils")
 
@@ -469,6 +470,15 @@ function CellBrowser:update(dt)
     self.dropdown:update(dt)
 end
 
+function CellBrowser:targets(add)
+    if self.dropdown.shown then return self.dropdown:targets(add) end
+
+    self.search:targets(add)
+    for _, tool in ipairs(self.tools) do tool:targets(add) end
+    self.categories:targets(add)
+    self.cells:targets(add)
+end
+
 function CellBrowser:mousepressed(x, y, button)
     if not self.active then return false end
     self:_layout()
@@ -512,10 +522,8 @@ function CellBrowser:keypressed(key)
         self.cells:move(-1)
     elseif key == "down" then
         self.cells:move(1)
-    elseif key == "left" then
-        self:_shiftCategory(-1)
-    elseif key == "right" then
-        self:_shiftCategory(1)
+    elseif (key == "left" or key == "right") and not VirtualInput.typing then
+        self:_shiftCategory(key == "left" and -1 or 1)
     elseif self.search:keypressed(key) then
         self:_typed()
     end

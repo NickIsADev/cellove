@@ -1,6 +1,7 @@
 return {
     hotkeys = {
         prefix = "key.",
+        action = "@",
         modifiers = { "ctrl", "shift", "alt" },
         ignored = {
             lctrl = true,
@@ -24,18 +25,10 @@ return {
         },
         heading = 32,
         capture = {
-            margin = 16,
-            pad = 24,
-            gap = 16,
-            dim = 0.6,
             locked = { escape = true },
-            font = { title = 28, name = 16, key = 12 },
-            text = {
-                title = "Press a key",
-                name = "binding %s",
-                hint = "Esc to cancel"
-            },
-            key = { size = 28, gap = 4 },
+            font = 16,
+            cancel = "Esc to cancel",
+            key = { size = 44, gap = 4 },
             keyboard = {
                 { { "Esc", "escape", 1 }, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", { "Bksp", "backspace", 2 } },
                 { { "Tab", "tab", 1.5 }, "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", { "\\", "\\", 1.5 } },
@@ -67,6 +60,13 @@ return {
                 title = "Substep",
                 description = "Advances the simulation to the next subtick that triggers a cell.",
                 key = "shift f"
+            },
+            {
+                id = "back",
+                group = "Simulation",
+                title = "Step Back",
+                description = "Rewinds the simulation by one tick.",
+                key = "r"
             },
             {
                 id = "reset",

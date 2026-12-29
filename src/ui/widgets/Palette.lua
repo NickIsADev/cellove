@@ -39,6 +39,18 @@ function Palette:place(x, y, width)
     self.size = math.min(config.size, (self.width - self.labelWidth - config.gap * (count - 1)) / count)
 end
 
+function Palette:targets(add)
+    for index = 1, #self.swatches do
+        local x, y = self:_cell(index)
+        add({
+            x = x,
+            y = y,
+            width = self.size,
+            height = self.size
+        })
+    end
+end
+
 function Palette:mousepressed(x, y, button)
     if button ~= 1 then return false end
 

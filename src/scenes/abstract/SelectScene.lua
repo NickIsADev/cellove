@@ -337,6 +337,14 @@ function SelectScene:update(dt)
     if target then self:_scroll(target, my, dt) end
 end
 
+function SelectScene:targets(add)
+    self.back:targets(add)
+    self.folder:targets(add)
+    for _, list in ipairs(self.lists) do
+        list:targets(add)
+    end
+end
+
 function SelectScene:mousepressed(x, y, button)
     if button ~= 1 then return end
 

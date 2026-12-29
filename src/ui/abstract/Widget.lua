@@ -14,13 +14,17 @@ function Widget:setup(data)
 end
 
 function Widget:place(x, y, width, height)
-    self.x, self.y = x, y
+    self.x, self.y = math.floor(x), math.floor(y)
     self.width = width or self.width
     self.height = height or self.height
 end
 
 function Widget:contains(x, y)
     return utils.inside(x, y, self.x, self.y, self.width, self.height)
+end
+
+function Widget:targets(add)
+    if self.enabled then add(self) end
 end
 
 function Widget:hit(x, y)

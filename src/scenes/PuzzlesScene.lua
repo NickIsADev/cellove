@@ -167,6 +167,14 @@ function PuzzlesScene:update(dt)
     self.list:update(dt, not self.prompt.active)
 end
 
+function PuzzlesScene:targets(add)
+    if self.prompt.active then return self.prompt:targets(add) end
+
+    self.back:targets(add)
+    self.wipe:targets(add)
+    self.list:targets(add)
+end
+
 function PuzzlesScene:mousepressed(x, y, button)
     if self.prompt:mousepressed(x, y, button) or button ~= 1 then return end
 

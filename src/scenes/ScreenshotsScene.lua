@@ -301,6 +301,23 @@ function ScreenshotsScene:update(dt)
     for _, button in ipairs(self.buttons) do button:update(dt) end
 end
 
+function ScreenshotsScene:targets(add)
+    if self.prompt.active then return self.prompt:targets(add) end
+
+    if self.preview then
+        for _, button in ipairs(self.buttons) do button:targets(add) end
+        return
+    end
+
+    self.back:targets(add)
+    self.folder:targets(add)
+    for column = 1, self.columns do
+        self.list:targets(add, function(x, y, _, _, row)
+            if row[column] then return x + (column - 1) * (self.cellWidth + config.gap), y, self.cellWidth, cell.height end
+        end)
+    end
+end
+
 function ScreenshotsScene:mousepressed(x, y, button)
     if self.prompt:mousepressed(x, y, button) then return end
     if self.preview then return self:_pressPreview(x, y, button) end

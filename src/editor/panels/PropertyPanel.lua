@@ -112,6 +112,15 @@ function PropertyPanel:update(dt, class)
     end
 end
 
+function PropertyPanel:targets(add)
+    local open = Dropdown.owner(self.widgets)
+    if open then return open.menu:targets(add) end
+
+    for _, widget in ipairs(self.widgets) do
+        widget:targets(add)
+    end
+end
+
 function PropertyPanel:mousepressed(x, y, button)
     local open = Dropdown.owner(self.widgets)
     if open then
