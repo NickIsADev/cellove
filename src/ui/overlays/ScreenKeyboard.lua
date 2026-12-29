@@ -1,5 +1,4 @@
 local Keyboard = require("src/ui/widgets/Keyboard")
-local Panel = require("src/ui/Panel")
 local Audio = require("src/engine/audio/Audio")
 local VirtualInput = require("src/engine/input/VirtualInput")
 local constants = require("src/constants")
@@ -7,9 +6,8 @@ local utils = require("src/utils")
 
 local config = constants.gamepad.keyboard
 local hints = constants.gamepad.hints
+local layout = constants.ui.keyboard
 local colors = constants.ui.colors
-
-local board = Keyboard.new(config.rows, config.key)
 
 local ScreenKeyboard = {}
 ScreenKeyboard.__index = ScreenKeyboard
@@ -18,15 +16,22 @@ function ScreenKeyboard.new(data)
     local self = setmetatable({}, ScreenKeyboard)
     self.renderer = data.renderer
     self.send = data.send
+    self.settings = data.settings
+    self.board = Keyboard.new(data.renderer)
     self.active = false
     return self
 end
 
 function ScreenKeyboard:_origin()
     local w, h = love.graphics.getDimensions()
-    local y = self.top and config.margin + config.pad or h - config.margin - config.pad - board.height
+    local y = self.top and config.margin + layout.pad or h - config.margin - layout.pad - self.board.height
 
-    return (w - board.width) / 2, y
+    return (w - self.board.width) / 2, y
+end
+
+function ScreenKeyboard:_header()
+    if self.top or not self.settings:get("buttonHints") then return 0 end
+    return hints.icon + layout.pad
 end
 
 function ScreenKeyboard:_value(cap)
@@ -46,7 +51,7 @@ function ScreenKeyboard:close()
 end
 
 function ScreenKeyboard:footer()
-    if self.active and not self.top then return config.margin + config.pad * 2 + board.height end
+    if self.active and not self.top then return config.margin + layout.pad * 2 + self.board.height - hints.margin end
 end
 
 function ScreenKeyboard:shift()
@@ -56,20 +61,23 @@ end
 function ScreenKeyboard:home()
     local x, y = self:_origin()
 
-    for _, cap in ipairs(board.caps) do
-        if cap.key == config.start then return x + cap.x + cap.width / 2, y + cap.y + board.size / 2 end
+    for _, cap in ipairs(self.board.caps) do
+        if cap.key == config.start then return x + cap.x + cap.width / 2, y + cap.y + self.board.size / 2 end
     end
 end
 
 function ScreenKeyboard:press(x, y)
     local left, top = self:_origin()
-    local cap = board:at(x - left, y - top)
+    local cap = self.board:at(x - left, y - top)
     if not cap then return end
 
+    local action = config.actions[cap.key]
+    if action == false then return end
+
     Audio.play("click")
-    if cap.key == "done" then
+    if action == "done" then
         self:close()
-    elseif cap.key == "shift" then
+    elseif action == "shift" then
         self:shift()
     elseif cap.key == "backspace" then
         self.send("keypressed", cap.key)
@@ -81,13 +89,15 @@ end
 function ScreenKeyboard:targets(add)
     local x, y = self:_origin()
 
-    for _, cap in ipairs(board.caps) do
-        add({
-            x = x + cap.x,
-            y = y + cap.y,
-            width = cap.width,
-            height = board.size
-        })
+    for _, cap in ipairs(self.board.caps) do
+        if config.actions[cap.key] ~= false then
+            add({
+                x = x + cap.x,
+                y = y + cap.y,
+                width = cap.width,
+                height = self.board.size
+            })
+        end
     end
 end
 
@@ -96,19 +106,18 @@ function ScreenKeyboard:draw()
 
     local x, y = self:_origin()
     local mx, my = love.mouse.getPosition()
-    local hovered = board:at(mx - x, my - y)
+    local hovered = self.board:at(mx - x, my - y)
     local previousFont = love.graphics.getFont()
-    local pad = config.pad
 
-    local header = self.top and 0 or hints.icon + hints.margin * 2
-    Panel.draw(x - pad, y - pad - header, board.width + pad * 2, board.height + pad * 2 + header, { alpha = 1 })
-    love.graphics.setFont(self.renderer:font(config.font))
-    board:draw(x, y, function(cap)
-        local lit = cap == hovered or cap.key == "shift" and self.shifted
-        local label = cap.span == 1 and self.shifted and self:_value(cap)
+    self.board:draw(x, y, function(cap)
+        local action = config.actions[cap.key]
 
-        return lit and colors.accent or colors.panel, colors.border, lit and colors.dark or colors.white, label
-    end)
+        return {
+            lit = action ~= false and (cap == hovered or action == "shift" and self.shifted),
+            muted = action == false,
+            label = #cap.key == 1 and self.shifted and self:_value(cap)
+        }
+    end, { header = self:_header() })
 
     love.graphics.setFont(previousFont)
     love.graphics.setColor(utils.fromHex(colors.white))

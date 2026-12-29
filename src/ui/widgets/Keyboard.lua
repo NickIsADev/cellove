@@ -1,11 +1,17 @@
 local Panel = require("src/ui/Panel")
+local constants = require("src/constants")
 local utils = require("src/utils")
+
+local config = constants.ui.keyboard
+local colors = constants.ui.colors
 
 local Keyboard = {}
 Keyboard.__index = Keyboard
 
-function Keyboard.new(rows, key)
+function Keyboard.new(renderer)
     local self = setmetatable({}, Keyboard)
+    self.renderer = renderer
+    local key, rows = config.key, config.rows
     self.caps, self.width, self.size = {}, 0, key.size
     local unit = key.size + key.gap
 
@@ -35,16 +41,25 @@ function Keyboard:at(x, y)
     end
 end
 
-function Keyboard:draw(x, y, style)
-    local font = love.graphics.getFont()
+function Keyboard:bounds()
+    return self.width + config.pad * 2, self.height + config.pad * 2
+end
+
+function Keyboard:draw(x, y, style, options)
+    local font = self.renderer:font(config.font)
+    local header = options and options.header or 0
+    local width, height = self:bounds()
+
+    Panel.draw(x - config.pad, y - config.pad - header, width, height + header, { alpha = 1 })
+    love.graphics.setFont(font)
 
     for _, cap in ipairs(self.caps) do
-        local fill, border, tint, label = style(cap)
+        local look = style(cap)
+        local label = look.label or cap.label
         local capX, capY = x + cap.x, y + cap.y
 
-        label = label or cap.label
-        Panel.draw(capX, capY, cap.width, self.size, { fill = fill, border = border })
-        love.graphics.setColor(utils.fromHex(tint))
+        Panel.draw(capX, capY, cap.width, self.size, { fill = look.lit and colors.accent, border = look.border })
+        love.graphics.setColor(utils.fromHex((look.lit and colors.dark) or look.tint or (look.muted and colors.muted) or colors.white))
         love.graphics.print(label, capX + (cap.width - font:getWidth(label)) / 2, capY + (self.size - font:getHeight()) / 2)
     end
 end

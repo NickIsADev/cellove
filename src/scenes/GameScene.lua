@@ -18,7 +18,7 @@ function GameScene.new(data)
     self.renderer = data.renderer
     self.registry = data.registry
     self.settings = data.settings
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.contraptions = data.contraptions
     self.screenshots = data.screenshots
     self.toast = Toast.new(data.renderer)
@@ -31,7 +31,7 @@ function GameScene.new(data)
         renderer = self.renderer,
         registry = data.registry,
         settings = self.settings,
-        hotkeys = self.hotkeys,
+        keybinds = self.keybinds,
         markers = self.markers,
         contraptions = self.contraptions,
         stamps = data.stamps,
@@ -235,21 +235,21 @@ function GameScene:keypressed(key)
 
     self.simulator:press(key)
 
-    local hotkeys = self.hotkeys
+    local keybinds = self.keybinds
 
-    if hotkeys:pressed("toggle", key) then
+    if keybinds:pressed("toggle", key) then
         self.simulator:toggle()
-    elseif hotkeys:pressed("step", key) then
+    elseif keybinds:pressed("step", key) then
         self.simulator:step()
-    elseif hotkeys:pressed("back", key) then
+    elseif keybinds:pressed("back", key) then
         self.simulator:back()
-    elseif hotkeys:pressed("substep", key) then
+    elseif keybinds:pressed("substep", key) then
         self.simulator:substep()
-    elseif hotkeys:pressed("reset", key) then
+    elseif keybinds:pressed("reset", key) then
         self.simulator:reset()
-    elseif hotkeys:pressed("save", key) then
+    elseif keybinds:pressed("save", key) then
         self:_save()
-    elseif hotkeys:pressed("screenshot", key) then
+    elseif keybinds:pressed("screenshot", key) then
         self:_screenshot()
     elseif key == showcase.key and self.manager.debug.enabled then
         self:_showcase()

@@ -10,7 +10,7 @@ local constants = require("src/constants")
 local utils = require("src/utils")
 
 local config = constants.gamepad
-local action = constants.hotkeys.action
+local action = constants.keybinds.action
 local colors = constants.ui.colors
 local directions = { [-1] = "back", [1] = "step" }
 
@@ -81,7 +81,11 @@ function InputManager.new(data)
     })
     self.radial = RadialMenu.new(data.renderer)
     self.crank = CrankDial.new(data.renderer)
-    self.keyboard = ScreenKeyboard.new({ renderer = data.renderer, send = function(...) self.manager:send(...) end })
+    self.keyboard = ScreenKeyboard.new({
+        renderer = data.renderer,
+        settings = data.settings,
+        send = function(...) self.manager:send(...) end
+    })
     self.held = {}
     self.pending = {}
     self.since = {}

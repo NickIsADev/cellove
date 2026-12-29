@@ -1,5 +1,5 @@
 local toolbar = {
-    colors = { fill = 0x1C1C1C, line = 0x4D4D4D },
+    colors = { line = 0x4D4D4D },
     slot = 40,
     pad = 6,
     margin = 6,

@@ -1,3 +1,5 @@
+local accent = require("src/constants/ui").ui.colors.accent
+
 return {
     puzzles = {
         root = "content/puzzles",
@@ -12,7 +14,7 @@ return {
         delay = 0.15,
         difficulties = {
             easier = { title = "Easier", texture = "difficulty/easier", color = 0x22B4E3 },
-            easy = { title = "Easy", texture = "difficulty/easy", color = 0x16D10C },
+            easy = { title = "Easy", texture = "difficulty/easy", color = accent },
             medium = { title = "Medium", texture = "difficulty/medium", color = 0xF1D622 },
             hard = { title = "Hard", texture = "difficulty/hard", color = 0xF38700 },
             harder = { title = "Harder", texture = "difficulty/harder", color = 0xD71223 },

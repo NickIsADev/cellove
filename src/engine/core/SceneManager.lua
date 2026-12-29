@@ -22,7 +22,7 @@ SceneManager.callbacks = config.callbacks.all
 function SceneManager.new(data)
     local self = setmetatable({}, SceneManager)
     self.renderer = data.renderer
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.texturePacks = data.texturePacks
     self.debug = data.debug
     self.scenes = {}
@@ -95,7 +95,7 @@ local keypressed = SceneManager.keypressed
 function SceneManager:keypressed(key, scancode, repeated)
     if not (repeated or self.current.listening) then
         for id, action in pairs(binds) do
-            if self.hotkeys:pressed(id, key) then return action(self) end
+            if self.keybinds:pressed(id, key) then return action(self) end
         end
     end
     return keypressed(self, key, scancode, repeated)

@@ -1,5 +1,5 @@
 return {
-    hotkeys = {
+    keybinds = {
         prefix = "key.",
         action = "@",
         modifiers = { "ctrl", "shift", "alt" },
@@ -13,29 +13,24 @@ return {
             lgui = true,
             rgui = true
         },
-        title = { text = "Hotkeys", size = 40 },
+        title = { text = "Keybinds", size = 40 },
         reset = {
             title = "Reset",
-            description = "Restores every hotkey to its default.",
+            description = "Restores every keybind to its default.",
             prompt = {
-                title = "Reset Hotkeys",
-                message = "Restore all hotkeys to their defaults?",
+                title = "Reset Keybinds",
+                message = "Restore all keybinds to their defaults?",
                 confirm = "Reset"
             }
+        },
+        restore = {
+            title = "Reset",
+            description = "Restores this keybind to its default."
         },
         heading = 32,
         capture = {
             locked = { escape = true },
-            font = 16,
-            cancel = "Esc to cancel",
-            key = { size = 44, gap = 4 },
-            keyboard = {
-                { { "Esc", "escape", 1 }, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", { "Bksp", "backspace", 2 } },
-                { { "Tab", "tab", 1.5 }, "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", { "\\", "\\", 1.5 } },
-                { { "Caps", "capslock", 1.75 }, "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", { "Enter", "return", 2.25 } },
-                { { "Shift", "lshift", 2.25 }, "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", { "Shift", "rshift", 2.75 } },
-                { { "Ctrl", "lctrl", 1.5 }, { "Alt", "lalt", 1.5 }, { "Space", "space", 9 }, { "Alt", "ralt", 1.5 }, { "Ctrl", "rctrl", 1.5 } }
-            }
+            cancel = "Esc to cancel"
         },
         conflict = "Also used by: %s",
         tools = "Tools",

@@ -1,13 +1,13 @@
 local constants = require("src/constants")
 local utils = require("src/utils")
 
-local config = constants.hotkeys
+local config = constants.keybinds
 
-local Hotkeys = {}
-Hotkeys.__index = Hotkeys
+local Keybinds = {}
+Keybinds.__index = Keybinds
 
-function Hotkeys.new(data)
-    local self = setmetatable({}, Hotkeys)
+function Keybinds.new(data)
+    local self = setmetatable({}, Keybinds)
     self.settings = data.settings
     self.list = {}
 
@@ -28,16 +28,16 @@ function Hotkeys.new(data)
     return self
 end
 
-function Hotkeys:_add(spec)
+function Keybinds:_add(spec)
     self.settings:define(config.prefix .. spec.id, spec.key)
     self.list[#self.list + 1] = spec
 end
 
-function Hotkeys:get(id)
+function Keybinds:get(id)
     return self.settings:get(config.prefix .. id)
 end
 
-function Hotkeys:chord(key)
+function Keybinds:chord(key)
     local parts = {}
 
     for _, name in ipairs(config.modifiers) do
@@ -47,23 +47,23 @@ function Hotkeys:chord(key)
     return table.concat(parts, " ")
 end
 
-function Hotkeys:pressed(id, key)
+function Keybinds:pressed(id, key)
     return key == config.action .. id or self:chord(key) == self:get(id)
 end
 
-function Hotkeys:down(id)
+function Keybinds:down(id)
     return love.keyboard.isDown(self:get(id):match("%S+$"))
 end
 
-function Hotkeys:turn(key)
+function Keybinds:turn(key)
     return (self:pressed("rotateCW", key) and 1 or 0) - (self:pressed("rotateCCW", key) and 1 or 0)
 end
 
-function Hotkeys:label(id)
+function Keybinds:label(id)
     return (self:get(id):gsub("%S+", utils.capitalize):gsub(" ", "+"))
 end
 
-function Hotkeys:conflicts(id)
+function Keybinds:conflicts(id)
     local titles = {}
 
     for _, other in ipairs(self.list) do
@@ -72,28 +72,28 @@ function Hotkeys:conflicts(id)
     return titles
 end
 
-function Hotkeys:taken(chord, id)
+function Keybinds:taken(chord, id)
     for _, other in ipairs(self.list) do
         if other.id ~= id and self:get(other.id) == chord then return true end
     end
 end
 
-function Hotkeys:changed(id)
+function Keybinds:changed(id)
     return self:get(id) ~= self.settings.defaults[config.prefix .. id]
 end
 
-function Hotkeys:restore(id)
+function Keybinds:restore(id)
     self:bind(id, self.settings.defaults[config.prefix .. id])
 end
 
-function Hotkeys:bind(id, chord)
+function Keybinds:bind(id, chord)
     self.settings:set(config.prefix .. id, chord)
 end
 
-function Hotkeys:reset()
+function Keybinds:reset()
     for _, spec in ipairs(self.list) do
         self:bind(spec.id, spec.key)
     end
 end
 
-return Hotkeys
+return Keybinds

@@ -39,12 +39,12 @@ end
 ---@field icon string texture shown for the category
 ---@field parent? string full ID of the category it is listed under
 
----@class ModHotkey
+---@class ModKeybind
 ---@field id string unique within the mod, gets the mod prefix
 ---@field key string default binding, like `"x"` or `"ctrl shift x"`
----@field title string name shown in the hotkeys menu
----@field description string tooltip shown in the hotkeys menu
----@field group? string section of the hotkeys menu, defaults to the mod's name
+---@field title string name shown in the keybinds menu
+---@field description string tooltip shown in the keybinds menu
+---@field group? string section of the keybinds menu, defaults to the mod's name
 
 ---@class ModMarker
 ---@field id string unique within the mod, gets the mod prefix
@@ -53,7 +53,7 @@ end
 
 ---@class ModTool
 ---@field id string unique within the mod, gets the mod prefix
----@field key? string hotkey, claimed so conflicts are reported
+---@field key? string keybind, claimed so conflicts are reported
 ---@field texture string icon shown on the toolbar
 ---@field title string name shown in the tooltip
 ---@field description string text shown in the tooltip
@@ -101,7 +101,7 @@ function API.new(mods, mod)
         categories = {},
         cells = {},
         effects = {},
-        hotkeys = {},
+        keybinds = {},
         splash = {},
         logos = {},
         toolbar = {},
@@ -113,14 +113,14 @@ function API.new(mods, mod)
         options = {}
     }
 
-    local hotkeys
+    local keybinds
 
     local function key(name)
         return id .. ":" .. name
     end
 
     Events.on("game:ready", function(context)
-        hotkeys = context.hotkeys
+        keybinds = context.keybinds
     end)
 
     ---Deep-merges values into a constants path such as `background.logo`.
@@ -305,19 +305,19 @@ function API.new(mods, mod)
         table.insert(mod.effects, effect)
     end
 
-    ---Adds a rebindable hotkey to the hotkeys menu, ID gets the mod prefix. Check it with `api.hotkeys.pressed` or `api.hotkeys.down`.
-    ---@param spec ModHotkey
+    ---Adds a rebindable keybind to the keybinds menu, ID gets the mod prefix. Check it with `api.keybinds.pressed` or `api.keybinds.down`.
+    ---@param spec ModKeybind
     ---@example
-    ---api.hotkeys.add({
+    ---api.keybinds.add({
     ---    id = "flag",
     ---    key = "ctrl f",
     ---    title = "Place Flag",
     ---    description = "Places a flag under the cursor."
     ---})
-    function api.hotkeys.add(spec)
-        mods:claim(mod, "hotkey " .. spec.key)
+    function api.keybinds.add(spec)
+        mods:claim(mod, "keybind " .. spec.key)
 
-        table.insert(constants.hotkeys.list, {
+        table.insert(constants.keybinds.list, {
             id = key(spec.id),
             group = spec.group or mod.name,
             title = spec.title,
@@ -326,27 +326,27 @@ function API.new(mods, mod)
         })
     end
 
-    ---True if the pressed key completes the hotkey's current binding. False until the game has loaded.
-    ---@param name string hotkey ID without the mod prefix
+    ---True if the pressed key completes the keybind's current binding. False until the game has loaded.
+    ---@param name string keybind ID without the mod prefix
     ---@param pressed string key from `game:keypressed`
     ---@return boolean
     ---@example
     ---api.on("game:keypressed", function(pressed)
-    ---    if api.hotkeys.pressed("flag", pressed) then print("flag") end
+    ---    if api.keybinds.pressed("flag", pressed) then print("flag") end
     ---end)
-    function api.hotkeys.pressed(name, pressed)
-        return hotkeys ~= nil and hotkeys:pressed(key(name), pressed)
+    function api.keybinds.pressed(name, pressed)
+        return keybinds ~= nil and keybinds:pressed(key(name), pressed)
     end
 
-    ---True while the hotkey's key is held. False until the game has loaded.
-    ---@param name string hotkey ID without the mod prefix
+    ---True while the keybind's key is held. False until the game has loaded.
+    ---@param name string keybind ID without the mod prefix
     ---@return boolean
     ---@example
     ---api.on("game:update", function()
-    ---    if api.hotkeys.down("flag") then print("holding flag") end
+    ---    if api.keybinds.down("flag") then print("holding flag") end
     ---end)
-    function api.hotkeys.down(name)
-        return hotkeys ~= nil and hotkeys:down(key(name))
+    function api.keybinds.down(name)
+        return keybinds ~= nil and keybinds:down(key(name))
     end
 
     ---Adds a line to the splash texts on the main menu.
@@ -439,7 +439,7 @@ function API.new(mods, mod)
     ---    class = api.require("Stamp")
     ---})
     function api.tools.add(spec)
-        if spec.key then mods:claim(mod, "hotkey " .. spec.key) end
+        if spec.key then mods:claim(mod, "keybind " .. spec.key) end
 
         table.insert(editor.tools.list, {
             id = key(spec.id),

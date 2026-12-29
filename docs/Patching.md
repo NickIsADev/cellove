@@ -10,7 +10,7 @@ Patching changes the game without editing its files. Modules are addressed by re
 | run code around a method | [`api.wrap`](#apiwrappath-method-wrapper) | module methods |
 | swap a module for something else | [`api.replace`](#apireplacepath-replacement) | modules, before they load |
 
-Adding something new, like a list entry or a hotkey, usually has its own function. See [When there is a function for it](#when-there-is-a-function-for-it).
+Adding something new, like a list entry or a keybind, usually has its own function. See [When there is a function for it](#when-there-is-a-function-for-it).
 
 ## When there is a function for it
 
@@ -21,17 +21,17 @@ Adding something new gets an `api.<things>.add` function only when patching can'
 | reason | why patching fails | examples |
 | --- | --- | --- |
 | it goes in a list | `api.merge` works by index and replaces other mods' entries, `api.overwrite` drops them | `api.splash.add`, `api.logos.add`, `api.toolbar.add`, `api.categories.add` |
-| its ID needs your mod prefix | patching would make you write the prefix yourself | `api.options.add`, `api.hotkeys.add` |
+| its ID needs your mod prefix | patching would make you write the prefix yourself | `api.options.add`, `api.keybinds.add` |
 | its position matters | a list entry can't be placed before "back" | `api.pause.add`, `api.markers.add` |
 | several places must change together | a marker is a button and a contraption kind, an option is a row and a setting | `api.markers.add`, `api.options.add` |
 | it lives in runtime state | there is no constants path or module to patch | `api.cells.add`, `api.scenes.add`, `api.settings.define` |
 
-If it is on this list, the function also exists in reverse. `api.<things>.remove(id)` deletes one entry, which `merge` and `overwrite` can't do without replacing the whole list. `remove` takes the full ID, since it targets built-in and other mods' entries, and only exists where nothing else in the game depends on the entry, so there is no `remove` for categories, tools or hotkeys.
+If it is on this list, the function also exists in reverse. `api.<things>.remove(id)` deletes one entry, which `merge` and `overwrite` can't do without replacing the whole list. `remove` takes the full ID, since it targets built-in and other mods' entries, and only exists where nothing else in the game depends on the entry, so there is no `remove` for categories, tools or keybinds.
 
 Every function follows the same shape:
 
 - Top-level `api.*` functions are reserved for patching (`merge`, `overwrite`, `patch`, `replace`, `wrap`) and for `require`, `emit`, `on` and `off`.
-- Everything else lives under a plural noun, with `add(spec)`, `remove(id)`, `get(name)` and `has(name)`. Anything else is named for what it does, like `api.hotkeys.pressed`.
+- Everything else lives under a plural noun, with `add(spec)`, `remove(id)`, `get(name)` and `has(name)`. Anything else is named for what it does, like `api.keybinds.pressed`.
 - `add` prefixes your mod ID onto the ID or key you give it.
 - Only changes that two mods can disagree on are claimed as [conflicts](#conflicts). Adding and removing entries never is.
 
@@ -98,7 +98,7 @@ api.replace("src/engine/audio/Audio", api.require("audio"))
 ## Conflicts
 
 > [!WARNING]
-> The first mod to change a constant, patch a module, wrap a method or claim a hotkey owns it. If another mod changes the same thing, both get a conflict warning in the mod selection menu. Both still load, and load order decides the result.
+> The first mod to change a constant, patch a module, wrap a method or claim a keybind owns it. If another mod changes the same thing, both get a conflict warning in the mod selection menu. Both still load, and load order decides the result.
 
 What counts as a claim:
 
@@ -108,7 +108,7 @@ What counts as a claim:
 | `api.overwrite(path, { ... })` | the path, like `menu.splash.list` |
 | `api.patch(path, ...)` and `api.replace(path, ...)` | the module path |
 | `api.wrap(path, method, ...)` | `path:method` |
-| `api.tools.add({ key = "x", ... })` and `api.hotkeys.add({ key = "x", ... })` | the hotkey `x` |
+| `api.tools.add({ key = "x", ... })` and `api.keybinds.add({ key = "x", ... })` | the keybind `x` |
 
 ## Reloading
 

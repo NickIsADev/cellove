@@ -354,8 +354,8 @@ function Selector:keypressed(key)
         return false
     end
 
-    local hotkeys = self.editor.hotkeys
-    local turn = hotkeys:turn(key)
+    local keybinds = self.editor.keybinds
+    local turn = keybinds:turn(key)
 
     if self.pasting and turn ~= 0 then
         self:_turn(turn)
@@ -367,13 +367,13 @@ function Selector:keypressed(key)
         return true
     end
 
-    if hotkeys:pressed("selectAll", key) then
+    if keybinds:pressed("selectAll", key) then
         self:_all()
         return true
     end
 
     for _, action in ipairs(shortcuts) do
-        if hotkeys:pressed(action, key) then
+        if keybinds:pressed(action, key) then
             if self.byId[action].enabled then
                 self.actions[action](self)
             elseif action == "paste" then

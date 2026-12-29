@@ -188,10 +188,10 @@ options.pages = {
     }),
     input = page("Input", {
         {
-            title = "Hotkeys",
+            title = "Keybinds",
             description = "Manage the keyboard shortcuts.",
             kind = "link",
-            scene = "hotkeys"
+            scene = "keybinds"
         },
         {
             title = "Controller Binds",

@@ -128,7 +128,7 @@ end
 
 function Debug:_keypressed(key, _, repeated)
     if key == config.key then return self.settings:set("debug", not self.enabled) end
-    if not repeated and key:sub(1, 1) ~= constants.hotkeys.action then self:_log(string.format(text.key, key)) end
+    if not repeated and key:sub(1, 1) ~= constants.keybinds.action then self:_log(string.format(text.key, key)) end
 end
 
 function Debug:_gamepadpressed(button)
@@ -353,7 +353,7 @@ function Debug:_drawKeys(font)
         local capX, capY = x + cap.x, y + cap.y
 
         Panel.draw(capX, capY, cap.width, key.size, {
-            fill = down and colors.accent or colors.panel,
+            fill = down and colors.accent,
             alpha = down and 1 or config.alpha
         })
         love.graphics.setColor(utils.fromHex(down and colors.dark or colors.white))
@@ -394,7 +394,7 @@ function Debug:_drawPad(joystick, folder)
         local down = joystick:isGamepadDown(spec.button)
         local keyX, keyY = x + spec.x, y + spec.y
 
-        Panel.draw(keyX, keyY, layout.icon, layout.icon, { fill = down and colors.accent or colors.panel })
+        Panel.draw(keyX, keyY, layout.icon, layout.icon, { fill = down and colors.accent })
         love.graphics.setColor(utils.fromHex(down and colors.dark or colors.white))
         love.graphics.print(spec.label, keyX + (layout.icon - font:getWidth(spec.label)) / 2, keyY + (layout.icon - font:getHeight()) / 2)
     end

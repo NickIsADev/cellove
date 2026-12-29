@@ -69,7 +69,7 @@ local function boot()
     local Progress = require("src/engine/data/Progress")
     local Screenshots = require("src/engine/data/Screenshots")
     local Updates = require("src/engine/data/Updates")
-    local Hotkeys = require("src/engine/data/Hotkeys")
+    local Keybinds = require("src/engine/data/Keybinds")
     local Binds = require("src/engine/data/Binds")
     local Audio = require("src/engine/audio/Audio")
     local Window = require("src/engine/graphics/Window")
@@ -78,13 +78,13 @@ local function boot()
     local TexturePacks = require("src/engine/sources/TexturePacks")
     local Debug = require("src/engine/debug/Debug")
     local Events = require("src/engine/modding/Events")
-    local hotkeys = Hotkeys.new({ settings = settings })
+    local keybinds = Keybinds.new({ settings = settings })
     local binds = Binds.new({ settings = settings })
 
     local scenes = {
         menu = require("src/scenes/MenuScene"),
         options = require("src/scenes/OptionsScene"),
-        hotkeys = require("src/scenes/HotkeysScene"),
+        keybinds = require("src/scenes/KeybindsScene"),
         binds = require("src/scenes/BindsScene"),
         packs = require("src/scenes/PacksScene"),
         mods = require("src/scenes/ModsScene"),
@@ -102,7 +102,7 @@ local function boot()
     Display.new({ settings = settings })
     local texturePacks = TexturePacks.new({ settings = settings, mods = mods })
     Audio.new({ settings = settings, texturePacks = texturePacks })
-    local renderer = Renderer.new({ texturePacks = texturePacks, settings = settings, hotkeys = hotkeys })
+    local renderer = Renderer.new({ texturePacks = texturePacks, settings = settings, keybinds = keybinds })
 
     step("registry")
     local registry = Registry.new({ mods = mods, progress = function(fraction) pace("registry", fraction) end })
@@ -123,7 +123,7 @@ local function boot()
     step("scenes")
     manager = SceneManager.new({
         renderer = renderer,
-        hotkeys = hotkeys,
+        keybinds = keybinds,
         texturePacks = texturePacks,
         settings = settings,
         binds = binds,
@@ -133,7 +133,7 @@ local function boot()
         manager = manager,
         renderer = renderer,
         settings = settings,
-        hotkeys = hotkeys,
+        keybinds = keybinds,
         binds = binds,
         texturePacks = texturePacks,
         contraptions = contraptions,

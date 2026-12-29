@@ -12,6 +12,10 @@ return {
                 confirm = "Reset"
             }
         },
+        restore = {
+            title = "Reset",
+            description = "Restores this controller bind to its default."
+        },
         heading = 32,
         icon = 28,
         hold = {

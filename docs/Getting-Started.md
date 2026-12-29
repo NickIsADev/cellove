@@ -80,7 +80,7 @@ mods/mymod/textures/
 Mods load in the order of the Active list in the mod selection menu. A mod that errors is skipped and shown as failed, with the file and line.
 
 > [!WARNING]
-> If two mods change the same constant, module or hotkey, both get a conflict warning. See [Patching](Patching#conflicts).
+> If two mods change the same constant, module or keybind, both get a conflict warning. See [Patching](Patching#conflicts).
 
 ## Next steps
 

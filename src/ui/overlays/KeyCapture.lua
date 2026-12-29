@@ -3,11 +3,10 @@ local Keyboard = require("src/ui/widgets/Keyboard")
 local constants = require("src/constants")
 local utils = require("src/utils")
 
-local config = constants.hotkeys.capture
+local config = constants.keybinds.capture
 local layout = constants.ui.capture
+local pad = constants.ui.keyboard.pad
 local colors = constants.ui.colors
-
-local board = Keyboard.new(config.keyboard, config.key)
 
 local KeyCapture = setmetatable({}, { __index = BaseCapture })
 KeyCapture.__index = KeyCapture
@@ -15,7 +14,8 @@ KeyCapture.__index = KeyCapture
 function KeyCapture.new(data)
     local self = setmetatable({}, KeyCapture)
     self.renderer = data.renderer
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
+    self.board = Keyboard.new(data.renderer)
     self.active = false
     return self
 end
@@ -23,26 +23,29 @@ end
 function KeyCapture:_style(cap)
     local locked = config.locked[cap.key]
     local lit = not locked and love.keyboard.isDown(cap.key)
-    local taken = not locked and self.hotkeys:taken(self.hotkeys:chord(cap.key), self.row.id)
+    local taken = not locked and self.keybinds:taken(self.keybinds:chord(cap.key), self.row.id)
 
-    return lit and colors.accent or colors.panel,
-        taken and colors.warning,
-        (lit and colors.dark) or (taken and colors.warning) or (locked and colors.muted) or colors.white
+    return {
+        lit = lit,
+        muted = locked,
+        border = taken and colors.warning,
+        tint = taken and colors.warning
+    }
 end
 
 function KeyCapture:_draw(width, height, title, hint)
     local header = title:getHeight() + layout.gap
     local footer = layout.margin + hint:getHeight()
-    local scale = math.min(1, (width - layout.margin * 2) / board.width, (height - header - footer * 2) / board.height)
-    local top = math.floor((height - header - board.height * scale) / 2)
+    local boardWidth, boardHeight = self.board:bounds()
+    local scale = math.min(1, (width - layout.margin * 2) / boardWidth, (height - header - footer * 2) / boardHeight)
+    local top = math.floor((height - header - boardHeight * scale) / 2)
 
     self:_write(self.row.title, title, top, colors.white)
 
     love.graphics.push()
-    love.graphics.translate(math.floor((width - board.width * scale) / 2), top + header)
+    love.graphics.translate(math.floor((width - boardWidth * scale) / 2), top + header)
     love.graphics.scale(scale)
-    love.graphics.setFont(self.renderer:font(config.font))
-    board:draw(0, 0, function(cap) return self:_style(cap) end)
+    self.board:draw(pad, pad, function(cap) return self:_style(cap) end)
     love.graphics.pop()
 
     self:_write(config.cancel, hint, height - footer, colors.muted)

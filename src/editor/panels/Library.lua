@@ -18,7 +18,7 @@ function Library.new(data)
     local self = setmetatable({}, Library)
     self:setup({ renderer = data.renderer, onPick = data.onPick })
     self.registry = data.registry
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.toolbar = data.toolbar
     self.prompt = data.prompt
     self.fresh = data.fresh
@@ -95,7 +95,7 @@ function Library:open()
 end
 
 function Library:keypressed(key)
-    if self.active and self.hotkeys:pressed("library", key) then
+    if self.active and self.keybinds:pressed("library", key) then
         self:close()
         return true
     end

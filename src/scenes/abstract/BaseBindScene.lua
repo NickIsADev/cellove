@@ -73,15 +73,21 @@ function BaseBindScene:_drawEntry(index, row, x, y, width, height)
     love.graphics.draw(icon, left, top, 0, size / icon:getWidth(), size / icon:getHeight())
 end
 
-function BaseBindScene:_describe(row)
+function BaseBindScene:_overReset(index, row, x, y)
+    return row.id and self.store:changed(row.id) and utils.inside(x, y, self:_resetBox(self.list:bounds(index)))
+end
+
+function BaseBindScene:_describe(row, index, x, y)
+    if self:_overReset(index, row, x, y) then return self.spec.restore.title, self.spec.restore.description end
+
     local titles = row.id and self.store:conflicts(row.id) or {}
-    return #titles > 0 and string.format(self.spec.conflict, table.concat(titles, ", ")) or row.description
+    return row.title, #titles > 0 and string.format(self.spec.conflict, table.concat(titles, ", ")) or row.description
 end
 
 function BaseBindScene:_press(index, row, x, y)
     if row.kind ~= "bind" then return end
 
-    if self.store:changed(row.id) and utils.inside(x, y, self:_resetBox(self.list:bounds(index))) then
+    if self:_overReset(index, row, x, y) then
         Audio.play("click")
         return self.store:restore(row.id)
     end

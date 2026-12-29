@@ -5,6 +5,7 @@ local Atlas = require("src/engine/graphics/Atlas")
 local Particles = require("src/engine/graphics/Particles")
 local RichText = require("src/engine/graphics/RichText")
 local Markers = require("src/engine/simulation/Markers")
+local Panel = require("src/ui/Panel")
 local utils = require("src/utils")
 
 local config = constants.texturepacks
@@ -85,7 +86,7 @@ function Renderer.new(data)
     self.labels = setmetatable({}, weak)
     self.shadowShader = love.graphics.newShader(shadow.shader)
     self.backgroundQuad = love.graphics.newQuad(0, 0, 1, 1, 1, 1)
-    self.camera = Camera.new({ hotkeys = data.hotkeys })
+    self.camera = Camera.new({ keybinds = data.keybinds })
 
     data.settings:listen("packs", function() self:loadTextures() end)
     data.settings:listen("cellShadows", function(enabled) self.shadows = enabled end)
@@ -752,6 +753,7 @@ function Renderer:loadTextures()
         particles = self:_textures("particles")
     }
     self.particles.systems = {}
+    Panel.skin(self.textures.ui.panel)
 
     local background = self.textures.ui.background
     local width, height = background:getDimensions()

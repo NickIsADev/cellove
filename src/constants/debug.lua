@@ -1,3 +1,5 @@
+local accent = require("src/constants/ui").ui.colors.accent
+
 return {
     debug = {
         key = "f3",
@@ -15,7 +17,7 @@ return {
         alpha = 0.85,
         colors = {
             warn = 0xFFD84D,
-            buttons = { 0x6BDB6B, 0xFF4D4D, 0x4DA6FF }
+            buttons = { accent, 0xFF4D4D, 0x4DA6FF }
         },
         frames = {
             count = 120,

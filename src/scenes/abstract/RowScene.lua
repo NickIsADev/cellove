@@ -89,14 +89,16 @@ function RowScene:_drawRow(index, row, ...)
 end
 
 function RowScene:_describe(row)
-    return row.description
+    return row.title, row.description
 end
 
 function RowScene:_drawTooltip()
-    local index = self.list:rowAt(love.mouse.getPosition())
-    local row = index and self.rows[index]
-    local description = row and self:_describe(row)
-    if description then self.tooltip:draw(row.title, description) end
+    local mx, my = love.mouse.getPosition()
+    local index = self.list:rowAt(mx, my)
+    if not index then return end
+
+    local title, description = self:_describe(self.rows[index], index, mx, my)
+    if description then self.tooltip:draw(title, description) end
 end
 
 function RowScene:enter(_, data)

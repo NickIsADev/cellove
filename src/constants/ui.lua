@@ -19,20 +19,36 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
 }
 ]]
         },
+        keyboard = {
+            key = { size = 44, gap = 4 },
+            font = 16,
+            pad = 12,
+            rows = {
+                { { "Esc", "escape", 1 }, "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", { "Bksp", "backspace", 2 } },
+                { { "Tab", "tab", 1.5 }, "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", { "\\", "\\", 1.5 } },
+                { { "Caps", "capslock", 1.75 }, "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", { "Enter", "return", 2.25 } },
+                { { "Shift", "lshift", 2.25 }, "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", { "Shift", "rshift", 2.75 } },
+                { { "Ctrl", "lctrl", 1.5 }, { "Alt", "lalt", 1.5 }, { "Space", "space", 9 }, { "Alt", "ralt", 1.5 }, { "Ctrl", "rctrl", 1.5 } }
+            }
+        },
         hover = { speed = 30, growth = 0.15 },
         colors = {
             white = 0xFFFFFF,
             dark = 0x0C0C0C,
-            panel = 0x242424,
             border = 0x737373,
+            outline = 0x4D4D4D,
             track = 0x4D4D4D,
             muted = 0x8C8C8C,
-            accent = 0x6BDB6B,
+            accent = 0x16D10C,
             danger = 0xFF4D4D,
             warning = 0xFFB84D
         },
         panel = {
             alpha = 0.9,
+            slice = 2,
+            scale = 4,
+            flat = { low = 4, high = 16 },
+            glint = { top = 15.75, bottom = 14 },
             width = 2,
             highlight = 0.6,
             dash = 6,

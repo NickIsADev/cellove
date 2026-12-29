@@ -23,7 +23,7 @@ function PuzzleScene.new(data)
     local self = setmetatable({}, PuzzleScene)
     self.manager = data.manager
     self.renderer = data.renderer
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.puzzles = data.puzzles
     self.progress = data.progress
     self.screenshots = data.screenshots
@@ -332,19 +332,19 @@ function PuzzleScene:keypressed(key)
 
     self.simulator:press(key)
 
-    local hotkeys = self.hotkeys
+    local keybinds = self.keybinds
 
     if key == "escape" then
         self.pauseMenu:open()
-    elseif hotkeys:pressed("toggle", key) then
+    elseif keybinds:pressed("toggle", key) then
         self.simulator:toggle()
-    elseif hotkeys:pressed("step", key) then
+    elseif keybinds:pressed("step", key) then
         self.simulator:step()
-    elseif hotkeys:pressed("back", key) then
+    elseif keybinds:pressed("back", key) then
         self.simulator:back()
-    elseif hotkeys:pressed("reset", key) then
+    elseif keybinds:pressed("reset", key) then
         self.simulator:reset()
-    elseif hotkeys:pressed("screenshot", key) then
+    elseif keybinds:pressed("screenshot", key) then
         self:_screenshot()
     end
 end

@@ -125,9 +125,6 @@ return {
         },
         grid = { editor = true, puzzle = true },
         keyboard = {
-            key = { size = 36, gap = 4 },
-            font = 16,
-            pad = 12,
             margin = 12,
             start = "g",
             shifted = {
@@ -147,13 +144,20 @@ return {
                 ["'"] = "\"",
                 [","] = "<",
                 ["."] = ">",
-                ["/"] = "?"
+                ["/"] = "?",
+                ["\\"] = "|"
             },
-            rows = {
-                { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", { "Bksp", "backspace", 2 } },
-                { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", { "Done", "done", 2 } },
-                { "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", { "Shift", "shift", 3 } },
-                { "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", { "Space", "space", 4 } }
+            actions = {
+                escape = "done",
+                ["return"] = "done",
+                lshift = "shift",
+                rshift = "shift",
+                capslock = "shift",
+                tab = false,
+                lctrl = false,
+                rctrl = false,
+                lalt = false,
+                ralt = false
             }
         }
     }

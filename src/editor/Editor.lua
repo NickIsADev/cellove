@@ -45,7 +45,7 @@ function Editor.new(data)
     self.registry = data.registry
     self.renderer = data.renderer
     self.settings = data.settings
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.markers = data.markers
     self.contraptions = data.contraptions
     self.stamps = data.stamps
@@ -70,7 +70,7 @@ function Editor.new(data)
             back = data.menu.back
         }
     })
-    self.toolMenu = ToolMenu.new({ renderer = data.renderer, hotkeys = data.hotkeys, onPick = function(id) self:setTool(id) end })
+    self.toolMenu = ToolMenu.new({ renderer = data.renderer, keybinds = data.keybinds, onPick = function(id) self:setTool(id) end })
     self.fresh = Fresh.new({ registry = data.registry, settings = data.settings })
     self.toolbar = Toolbar.new({
         renderer = data.renderer,
@@ -88,7 +88,7 @@ function Editor.new(data)
     self.library = Library.new({
         renderer = data.renderer,
         registry = data.registry,
-        hotkeys = data.hotkeys,
+        keybinds = data.keybinds,
         toolbar = self.toolbar,
         prompt = self.prompt,
         fresh = self.fresh,
@@ -144,7 +144,7 @@ end
 
 function Editor:_toolAt(key)
     for _, tool in ipairs(config.tools.list) do
-        if self.hotkeys:pressed(tool.id, key) then return tool.id end
+        if self.keybinds:pressed(tool.id, key) then return tool.id end
     end
 end
 
@@ -522,25 +522,25 @@ end
 function Editor:keypressed(key)
     if self.prompt:keypressed(key) or self.picker:keypressed(key) or self.library:keypressed(key) or self.stampList:keypressed(key) or self.toolMenu:keypressed(key) or self.pauseMenu:keypressed(key) or self.properties:keypressed(key) then return true end
 
-    local hotkeys = self.hotkeys
+    local keybinds = self.keybinds
     local tool = self:_toolAt(key)
 
     if self.tool:keypressed(key) then
         return true
     elseif key == "escape" then
         self.pauseMenu:open()
-    elseif key == constants.hotkeys.action .. "edit" then
+    elseif key == constants.keybinds.action .. "edit" then
         self:_edit(self.renderer.camera:screenToGrid(love.mouse.getPosition()))
-    elseif hotkeys:pressed("library", key) then
+    elseif keybinds:pressed("library", key) then
         self.library:open()
-    elseif hotkeys:pressed("toolMenu", key) then
+    elseif keybinds:pressed("toolMenu", key) then
         self.toolMenu:open(self.toolId)
-    elseif hotkeys:pressed("undo", key) then
+    elseif keybinds:pressed("undo", key) then
         self:_undo()
     elseif tool then
         if not self.drag and tool ~= self.toolId then self:setTool(tool) end
     else
-        self.targetRotation = self.targetRotation + hotkeys:turn(key)
+        self.targetRotation = self.targetRotation + keybinds:turn(key)
         return false
     end
     return true

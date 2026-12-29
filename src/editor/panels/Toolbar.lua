@@ -481,10 +481,8 @@ function Toolbar:draw(rotation)
     local w, h = love.graphics.getDimensions()
     local view = self:_view()
 
-    love.graphics.setColor(utils.fromHex(config.colors.fill))
-    love.graphics.rectangle("fill", 0, h - config.height, w, config.height)
+    Panel.draw(0, h - config.height, w, config.height, { alpha = 1 })
     love.graphics.setColor(utils.fromHex(config.colors.line))
-    love.graphics.rectangle("fill", 0, h - config.height, w, 2)
     love.graphics.rectangle("fill", config.start - config.gap, h - config.height + config.margin, 2, config.slot)
     love.graphics.rectangle("fill", w - self:_reserve(), h - config.height + config.margin, 2, config.slot)
 

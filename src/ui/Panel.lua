@@ -5,8 +5,72 @@ local config = constants.ui.panel
 local row = constants.ui.list.row
 local colors = constants.ui.colors
 local heading = config.heading
+local skin
+
+local function add(vertices, x, y, u, v)
+    local size = skin:getTexture():getWidth()
+    vertices[#vertices + 1] = { x, y, u / size, v / size }
+end
+
+local function quad(vertices, left, top, right, bottom, u, v, s, t)
+    add(vertices, left, top, u, v)
+    add(vertices, right, top, s, v)
+    add(vertices, right, bottom, s, t)
+    add(vertices, left, top, u, v)
+    add(vertices, right, bottom, s, t)
+    add(vertices, left, bottom, u, t)
+end
+
+local function wall(x, y, width, height, alpha)
+    local size = skin:getTexture():getWidth()
+    local fit = math.min(width, height) / size
+    local scale = fit < 1 and fit or math.min(config.scale, math.floor(fit))
+    local slice, flat, glint = config.slice, config.flat, config.glint
+    x, y = math.floor(x), math.floor(y)
+
+    local vertices = {}
+    local edge = slice * scale
+    local l, t, r, b = x + edge, y + edge, x + width - edge, y + height - edge
+    local far, middle = size - slice, size / 2 + 0.5
+
+    quad(vertices, x, y, l, t, 0, 0, slice, slice)
+    quad(vertices, r, y, x + width, t, far, 0, size, slice)
+    quad(vertices, x, b, l, y + height, 0, far, slice, size)
+    quad(vertices, r, b, x + width, y + height, far, far, size, size)
+    quad(vertices, l, y, r, t, flat.high, 0, flat.high + 1, slice)
+    quad(vertices, l, b, r, y + height, flat.low, far, flat.low + 1, size)
+    quad(vertices, x, t, l, b, 0, flat.high, slice, flat.high + 1)
+    quad(vertices, r, t, x + width, b, far, flat.low, size, flat.low + 1)
+
+    local top, bottom = glint.top * scale, glint.bottom * scale
+    add(vertices, l, t, slice, slice)
+    add(vertices, l + top, t, slice + glint.top, slice)
+    add(vertices, l, t + top, slice, slice + glint.top)
+    add(vertices, r, b, far, far)
+    add(vertices, r - bottom, b, far - glint.bottom, far)
+    add(vertices, r, b - bottom, far, far - glint.bottom)
+
+    local rest = { { l + top, t }, { r, t }, { r, b - bottom }, { r - bottom, b }, { l, b }, { l, t + top } }
+    for index = 2, #rest - 1 do
+        for _, point in ipairs({ rest[1], rest[index], rest[index + 1] }) do
+            add(vertices, point[1], point[2], middle, middle)
+        end
+    end
+
+    quad(vertices, r - scale, t, r, t + scale, far - 1, slice, far, slice + 1)
+    quad(vertices, l, b - scale, l + scale, b, slice, far - 1, slice + 1, far)
+
+    skin:setVertices(vertices)
+    love.graphics.setColor(utils.fromHex(colors.white, alpha))
+    love.graphics.draw(skin)
+end
 
 local Panel = {}
+
+function Panel.skin(texture)
+    skin = love.graphics.newMesh(78, "triangles", "stream")
+    skin:setTexture(texture)
+end
 
 function Panel.fill(x, y, width, height, color, alpha)
     love.graphics.setColor(utils.fromHex(color, alpha))
@@ -75,8 +139,14 @@ function Panel.draw(x, y, width, height, style)
     style = style or {}
     local fade = style.fade or 1
 
-    Panel.fill(x, y, width, height, style.fill or colors.panel, (style.alpha or config.alpha) * fade)
-    Panel.outline(x, y, width, height, style.border or colors.border, (style.borderAlpha or 1) * fade)
+    local alpha = (style.alpha or config.alpha) * fade
+
+    if style.fill then
+        Panel.fill(x, y, width, height, style.fill, alpha)
+    else
+        wall(x, y, width, height, alpha)
+    end
+    Panel.outline(x, y, width, height, style.border or colors.outline, (style.borderAlpha or 1) * fade)
 
     if style.highlight and style.highlight > 0 then
         Panel.outline(x, y, width, height, colors.white, config.highlight * style.highlight)

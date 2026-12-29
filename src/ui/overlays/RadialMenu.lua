@@ -69,7 +69,7 @@ function RadialMenu:_drawPager(folder, cx, top)
     end
 
     love.graphics.setColor(utils.fromHex(colors.muted))
-    love.graphics.printf(string.format(pager.text, self.current, self:_pages()), cx - config.radius, top + pager.icon,
+    love.graphics.printf(string.format(pager.text, self.current, self:_pages()), cx - config.radius, top + pager.icon + pager.gap,
         config.radius * 2, "center")
 end
 

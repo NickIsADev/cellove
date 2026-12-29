@@ -27,7 +27,7 @@ function Button:draw()
     local fade = self.enabled and 1 or constants.ui.disabled
 
     Panel.draw(self.x, self.y, self.width, self.height, {
-        border = self.primary and colors.accent or colors.border,
+        border = self.primary and colors.accent,
         highlight = self.hover,
         fade = fade
     })

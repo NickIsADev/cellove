@@ -9,7 +9,7 @@ Camera.__index = Camera
 
 function Camera.new(data)
     local self = setmetatable({}, Camera)
-    self.hotkeys = data.hotkeys
+    self.keybinds = data.keybinds
     self.size = data.size or love.graphics.getDimensions
     self.x = 0
     self.y = 0
@@ -59,10 +59,10 @@ end
 function Camera:update(dt, locked, gx, gy)
     local ix, iy = 0, 0
     if not (locked or gx or love.keyboard.isDown("lctrl", "rctrl")) then
-        if self.hotkeys:down("moveUp") then iy = iy - 1 end
-        if self.hotkeys:down("moveDown") then iy = iy + 1 end
-        if self.hotkeys:down("moveLeft") then ix = ix - 1 end
-        if self.hotkeys:down("moveRight") then ix = ix + 1 end
+        if self.keybinds:down("moveUp") then iy = iy - 1 end
+        if self.keybinds:down("moveDown") then iy = iy + 1 end
+        if self.keybinds:down("moveLeft") then ix = ix - 1 end
+        if self.keybinds:down("moveRight") then ix = ix + 1 end
     end
 
     if ix ~= 0 or iy ~= 0 then self.pin = nil end
