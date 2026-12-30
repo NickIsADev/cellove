@@ -159,6 +159,13 @@ function CellBrowser:setup(data)
     self.box = {}
     self.sort = config.sorts[1].id
     self.all = {}
+    self.classic = {
+        id = config.classic.id,
+        title = config.classic.title,
+        divider = true
+    }
+    local sorts = { unpack(config.sorts) }
+    sorts[#sorts + 1] = self.classic
 
     self.search = TextField.new({ renderer = data.renderer, placeholder = config.placeholder })
     self.hints = ChipBar.new({
@@ -188,7 +195,7 @@ function CellBrowser:setup(data)
     })
     self.dropdown = Dropdown.new({
         renderer = data.renderer,
-        items = data.sorts or config.sorts,
+        items = sorts,
         onPick = function(item) self:_pickSort(item) end
     })
 
@@ -222,6 +229,16 @@ function CellBrowser:_layout()
     self.cells:place(listX, bodyY, box.x + box.width - pad - listX, bodyHeight)
 
     self.dropdown:place(self.filter.x + filter - constants.ui.dropdown.width, self.filter.y + filter + gap)
+end
+
+function CellBrowser:_classes()
+    local classes = {}
+    self.classic.checked = self.settings:get("classicOnly")
+
+    for _, class in ipairs(self.source) do
+        if self.settings:allows(class) then classes[#classes + 1] = class end
+    end
+    return classes
 end
 
 function CellBrowser:_load(classes)
@@ -357,8 +374,13 @@ function CellBrowser:_typed()
 end
 
 function CellBrowser:_pickSort(item)
-    self.sort = item.id
-    self:_refresh()
+    if item ~= self.classic then
+        self.sort = item.id
+        return self:_refresh()
+    end
+
+    self.settings:set("classicOnly", not self.settings:get("classicOnly"))
+    self:_load(self:_classes())
 end
 
 function CellBrowser:_openSorts()
@@ -493,7 +515,8 @@ function CellBrowser:open(classes)
     self:_layout()
     self.categories:resetScroll()
     self.cells:resetScroll()
-    self:_load(classes)
+    self.source = classes
+    self:_load(self:_classes())
 end
 
 function CellBrowser:close()

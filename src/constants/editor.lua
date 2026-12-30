@@ -486,17 +486,10 @@ return {
         },
         filter = {
             size = 40,
-            title = "Sort",
-            description = "Changes how cells are ordered."
+            title = "Sort and Filter",
+            description = "Changes which cells are shown and how they're ordered."
         },
-        classic = {
-            id = "classic",
-            title = "Classic Only",
-            button = {
-                title = "Sort and Filter",
-                description = "Changes which cells are shown and how they're ordered."
-            }
-        },
+        classic = { id = "classic", title = "Classic Only" },
         reset = {
             texture = "rotator_180",
             size = 40,

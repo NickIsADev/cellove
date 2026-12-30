@@ -103,6 +103,7 @@ local function boot()
     local texturePacks = TexturePacks.new({ settings = settings, mods = mods })
     Audio.new({ settings = settings, texturePacks = texturePacks })
     local renderer = Renderer.new({ texturePacks = texturePacks, settings = settings, keybinds = keybinds })
+    require("src/ui/abstract/CellBrowser").settings = settings
 
     step("registry")
     local registry = Registry.new({ mods = mods, progress = function(fraction) pace("registry", fraction) end })

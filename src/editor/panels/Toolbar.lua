@@ -75,7 +75,7 @@ end
 function Toolbar:_filter(list)
     local classes = {}
     for _, class in ipairs(list) do
-        if self:allows(class) then classes[#classes + 1] = class end
+        if self.settings:allows(class) then classes[#classes + 1] = class end
     end
     return classes
 end
@@ -299,10 +299,6 @@ function Toolbar:_drawCard(class, state, rotation)
         end)
 end
 
-function Toolbar:allows(class)
-    return not self.settings:get("classicOnly") or rawget(class, "classic")
-end
-
 function Toolbar:has(class)
     return utils.has(self.items, class)
 end
@@ -479,7 +475,7 @@ function Toolbar:mousereleased(x, y, button)
     if drag.active then
         local order, slot = self:_order(), 0
         for index, class in ipairs(self.items) do
-            if self:allows(class) then
+            if self.settings:allows(class) then
                 slot = slot + 1
                 self.items[index] = order[slot]
             end

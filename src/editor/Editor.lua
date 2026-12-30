@@ -89,7 +89,6 @@ function Editor.new(data)
         renderer = data.renderer,
         registry = data.registry,
         keybinds = data.keybinds,
-        settings = data.settings,
         toolbar = self.toolbar,
         prompt = self.prompt,
         fresh = self.fresh,
@@ -109,7 +108,7 @@ function Editor.new(data)
 
     self.actions = { initial = self._setInitial }
     data.settings:listen("classicOnly", function()
-        if self.selected and not self.toolbar:allows(self.selected) then self:select(nil) end
+        if self.selected and not data.settings:allows(self.selected) then self:select(nil) end
     end)
 
     self:reset()

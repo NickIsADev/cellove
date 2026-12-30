@@ -16,22 +16,7 @@ Library.__index = Library
 
 function Library.new(data)
     local self = setmetatable({}, Library)
-    local classic = {
-        id = config.classic.id,
-        title = config.classic.title,
-        divider = true
-    }
-    local sorts = { unpack(config.sorts) }
-    sorts[#sorts + 1] = classic
-
-    self:setup({
-        renderer = data.renderer,
-        onPick = data.onPick,
-        sorts = sorts
-    })
-    self.classic = classic
-    self.settings = data.settings
-    self.filter.title, self.filter.description = config.classic.button.title, config.classic.button.description
+    self:setup({ renderer = data.renderer, onPick = data.onPick })
     self.registry = data.registry
     self.keybinds = data.keybinds
     self.toolbar = data.toolbar
@@ -50,23 +35,6 @@ function Library.new(data)
     self.tools[#self.tools + 1] = self.reset
     self.actions.reset = self._askReset
     return self
-end
-
-function Library:_classes()
-    local classes = {}
-    self.classic.checked = self.settings:get("classicOnly")
-
-    for _, class in ipairs(self.registry:list()) do
-        if self.toolbar:allows(class) then classes[#classes + 1] = class end
-    end
-    return classes
-end
-
-function Library:_pickSort(item)
-    if item ~= self.classic then return CellBrowser._pickSort(self, item) end
-
-    self.settings:set("classicOnly", not self.settings:get("classicOnly"))
-    self:_load(self:_classes())
 end
 
 function Library:_askReset()
@@ -125,7 +93,7 @@ function Library:targets(add)
 end
 
 function Library:open()
-    CellBrowser.open(self, self:_classes())
+    CellBrowser.open(self, self.registry:list())
 end
 
 function Library:keypressed(key)

@@ -83,6 +83,10 @@ function Settings:notify(key)
     end
 end
 
+function Settings:allows(class)
+    return not self:get("classicOnly") or rawget(class, "classic")
+end
+
 function Settings:restore(key)
     self:set(key, self.defaults[key])
 end

@@ -126,7 +126,7 @@ function TabBar:draw()
         love.graphics.setColor(utils.fromHex(selected and colors.dark or colors.white, selected and 1 or 0.6 + 0.4 * hover))
         love.graphics.draw(texture, left, box.y + math.floor((box.height - icon.size) / 2), 0, scale, scale)
         if box.titled then
-            utils.printFitted(tab.title, left + icon.size + icon.gap, box.y + (box.height - font:getHeight()) / 2,
+            utils.printFitted(tab.title, left + icon.size + icon.gap, box.y + (box.height - font:getHeight()) / 2 + config.drop,
                 box.width - config.pad * 2 - icon.size - icon.gap)
         end
     end

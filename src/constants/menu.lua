@@ -30,6 +30,7 @@ local rows = {
         pad = 16,
         gap = 8,
         font = 16,
+        drop = 2,
         icon = { size = 20, gap = 8 }
     },
     tabs = {
