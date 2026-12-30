@@ -8,6 +8,7 @@ local constants = require("src/constants")
 local utils = require("src/utils")
 
 local config = constants.menu
+local prompt = constants.prompt
 local credits = config.credits
 local discord = config.discord
 local gallery = constants.screenshots.button
@@ -101,6 +102,14 @@ function MenuScene.new(data)
         title = gallery.title,
         description = gallery.description
     })
+    self.closeButton = IconButton.new({
+        renderer = data.renderer,
+        folder = "ui",
+        texture = "x",
+        size = credits.panel.close,
+        tint = colors.danger
+    })
+    self.closeButton.bind = "back"
     self.credits = false
     return self
 end
@@ -209,58 +218,39 @@ end
 function MenuScene:_drawCredits()
     local panel = credits.panel
     local renderer = self.renderer
-    local title, role = renderer:font(panel.font.title), renderer:font(panel.font.role)
-    local name, hint = renderer:font(panel.font.name), renderer:font(panel.font.hint)
-    local logo = renderer.textures.cells.cellove
+    local title = renderer:font(prompt.font.title)
+    local role, name = renderer:font(panel.font.role), renderer:font(panel.font.name)
     local w, h = love.graphics.getDimensions()
 
-    local header = math.max(title:getHeight(), panel.logo)
-    local rows = #credits.entries * panel.row
-    local height = panel.pad * 2 + header + panel.gap * 2 + separator.width * 2 + rows + hint:getHeight()
-    local x, y = (w - panel.width) / 2, (h - height) / 2
-    local left, right = x + panel.pad, x + panel.width - panel.pad
+    local height = prompt.pad * 2 + title:getHeight() + prompt.gap + #credits.entries * panel.row
+    local width = math.min(panel.width, w - prompt.margin * 2)
+    local x, y = (w - width) / 2, (h - height) / 2
+    local left, right = x + prompt.pad, x + width - prompt.pad
 
-    love.graphics.setColor(utils.fromHex(0x000000, panel.dim))
+    love.graphics.setColor(utils.fromHex(0x000000, prompt.dim))
     love.graphics.rectangle("fill", 0, 0, w, h)
-    Panel.draw(x, y, panel.width, height, { alpha = 1 })
+    Panel.draw(x, y, width, height, { alpha = 1 })
+    Panel.heading(renderer, title, left, y + prompt.pad, credits.title, "cellove")
 
-    y = y + panel.pad
-    local center = y + header / 2
-    local logoScale = panel.logo / logo:getWidth()
-    utils.drawShadowed(function(ox, oy)
-        love.graphics.draw(logo, left + ox, center - panel.logo / 2 + oy, 0, logoScale, logoScale)
-    end, shadow.offset, shadow.alpha)
-
-    love.graphics.setFont(title)
-    utils.drawShadowed(function(ox, oy)
-        love.graphics.print(credits.title, left + panel.logo + panel.gap + ox,
-            math.floor(center - title:getBaseline() * (1 - panel.cap / 2)) + oy)
-    end, shadow.offset, shadow.alpha)
-
-    y = y + header + panel.gap
-    Panel.fill(left, y, right - left, separator.width, colors.white, separator.alpha)
-
-    y = y + separator.width
+    local top = y + prompt.pad + title:getHeight() + prompt.gap
     for index, item in ipairs(credits.entries) do
+        local rowY = top + (index - 1) * panel.row
+
         love.graphics.setFont(role)
         love.graphics.setColor(utils.fromHex(colors.muted))
-        love.graphics.print(item.role:upper(), left, y + (panel.row - role:getHeight()) / 2)
+        love.graphics.print(item.role, left, rowY + (panel.row - role:getHeight()) / 2)
 
         love.graphics.setFont(name)
         love.graphics.setColor(utils.fromHex(colors.white))
-        love.graphics.print(item.name, right - name:getWidth(item.name), y + (panel.row - name:getHeight()) / 2)
+        love.graphics.print(item.name, right - name:getWidth(item.name), rowY + (panel.row - name:getHeight()) / 2)
 
-        y = y + panel.row
         if index < #credits.entries then
-            Panel.fill(left, y - 1, right - left, 1, colors.white, separator.alpha * 0.5)
+            Panel.fill(left, rowY + panel.row - 1, right - left, 1, colors.white, separator.alpha * 0.5)
         end
     end
 
-    Panel.fill(left, y, right - left, separator.width, colors.white, separator.alpha)
-
-    love.graphics.setFont(hint)
-    love.graphics.setColor(utils.fromHex(colors.white, 0.35))
-    love.graphics.printf(credits.hint, x, y + separator.width + panel.gap, panel.width, "center")
+    self.closeButton:place(right - panel.close, y + prompt.pad + (title:getHeight() - panel.close) / 2)
+    self.closeButton:draw()
 end
 
 function MenuScene:_alert()
@@ -331,11 +321,12 @@ function MenuScene:update(dt)
     self.creditsButton:update(dt)
     self.discordButton:update(dt)
     self.galleryButton:update(dt)
+    self.closeButton:update(dt)
 end
 
 function MenuScene:targets(add)
     if self.prompt.active then return self.prompt:targets(add) end
-    if self.credits then return end
+    if self.credits then return self.closeButton:targets(add) end
 
     for _, button in ipairs(self.buttons) do button:targets(add) end
     self.quitButton:targets(add)
@@ -349,7 +340,7 @@ function MenuScene:mousepressed(x, y, button)
 
     self:_layout()
     if self.credits then
-        self.credits = false
+        if self.closeButton:hit(x, y) then self.credits = false end
         return
     end
     if self.creditsButton:hit(x, y) then
@@ -373,7 +364,7 @@ function MenuScene:keypressed(key)
     if self.prompt:keypressed(key) then return end
 
     if self.credits then
-        self.credits = false
+        if key == "escape" or key == "return" or key == "kpenter" then self.credits = false end
     elseif key == "return" or key == "space" then
         self:_activate(self.buttons[1])
     end

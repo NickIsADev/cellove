@@ -420,22 +420,12 @@ return {
                 description = "See developers and contributors."
             },
             panel = {
-                width = 440,
-                pad = 28,
-                gap = 16,
-                row = 48,
-                logo = 40,
-                dim = 0.6,
-                cap = 0.875,
-                font = {
-                    title = 32,
-                    role = 14,
-                    name = 20,
-                    hint = 12
-                }
+                width = 460,
+                row = 40,
+                close = 28,
+                font = { role = 16, name = 16 }
             },
             title = "Credits",
-            hint = "Click anywhere to close",
             entries = {
                 { role = "Programming", name = "troptopreal" },
                 { role = "UI Design", name = "troptopreal" },

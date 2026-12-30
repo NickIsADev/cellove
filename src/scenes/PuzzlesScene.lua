@@ -50,8 +50,10 @@ function PuzzlesScene:_layout()
     local w, h = love.graphics.getDimensions()
     local width = math.min(config.width, w - config.margin * 2)
     local top = h * config.top.ratio + config.summary.height
+    local rows = math.max(1, #self.puzzles:list())
+    local height = math.min(h - config.margin - top, rows * config.row.height + constants.ui.list.pad * 2)
 
-    self.list:place((w - width) / 2, top, width, h - config.margin - top)
+    self.list:place((w - width) / 2, top, width, height)
     self.wipe:place(w - config.wipe.margin - config.wipe.size, config.wipe.margin)
 end
 
@@ -145,17 +147,18 @@ end
 
 function PuzzlesScene:enter(_, data)
     local items = self.puzzles:list()
-    local selected = #items > 0 and 1 or nil
 
+    self.last = 1
     self.solved = 0
     for index, puzzle in ipairs(items) do
-        if data and puzzle.id == data.select then selected = index end
+        if data and puzzle.id == data.select then self.last = index end
         if self.progress:has(puzzle.id) then self.solved = self.solved + 1 end
     end
 
-    self:_layout()
     self.list:resetScroll()
-    self.list:setItems(items, selected)
+    self.list:setItems(items)
+    self:_layout()
+    if #items > 0 then self.list:reveal(self.last) end
 end
 
 function PuzzlesScene:update(dt)
@@ -185,11 +188,13 @@ function PuzzlesScene:mousepressed(x, y, button)
     local index = self.list:rowAt(x, y)
     if index then
         Audio.play("click")
+        self.last = index
         self:_play(self.list.items[index])
     end
 end
 
 function PuzzlesScene:mousemoved(x, y)
+    self.list:select(nil)
     self.list:mousemoved(x, y)
 end
 
@@ -206,11 +211,14 @@ function PuzzlesScene:keypressed(key)
 
     if key == "escape" then
         self.manager:switch("menu")
+    elseif (key == "up" or key == "down") and not self.list.selected then
+        if #self.list.items > 0 then self.list:select(self.last) end
     elseif key == "up" then
         self.list:move(-1)
     elseif key == "down" then
         self.list:move(1)
     elseif key == "return" or key == "kpenter" then
+        self.last = self.list.selected or self.last
         self:_play(self.list:current())
     end
 end

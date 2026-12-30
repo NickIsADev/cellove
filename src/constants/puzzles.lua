@@ -22,7 +22,7 @@ return {
             unknown = { title = "Unknown", texture = "difficulty/unknown", color = 0xA6A6A6 }
         },
         wipe = {
-            texture = "trash",
+            texture = "rotator_180",
             size = 40,
             margin = 24,
             title = "Reset Progress",
