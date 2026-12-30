@@ -6,7 +6,6 @@ end
 
 local rows = {
     font = { text = 24 },
-    top = { ratio = 0.16 },
     reset = {
         texture = "rotator_180",
         size = 40,
@@ -16,35 +15,63 @@ local rows = {
         width = 640,
         height = 48,
         gap = 12,
-        bottom = 8,
+        bottom = 24,
+        heading = 32,
         reset = 28,
         pad = 16,
         margin = 16
+    },
+    bar = {
+        height = 88,
+        side = 180
+    },
+    tab = {
+        height = 40,
+        pad = 16,
+        gap = 8,
+        font = 16,
+        icon = { size = 20, gap = 8 }
+    },
+    tabs = {
+        { title = "General", icon = "tab_general", scene = "options", page = "main" },
+        { title = "Graphics", icon = "tab_graphics", scene = "options", page = "graphics" },
+        { title = "Audio", icon = "tab_audio", scene = "options", page = "audio" },
+        { title = "Keybinds", icon = "tab_keybinds", scene = "keybinds" },
+        { title = "Controller", icon = "tab_controller", scene = "options", page = "input" },
+        { title = "Controller Binds", icon = "tab_binds", scene = "binds" }
+    },
+    steps = { q = -1, e = 1 },
+    detail = {
+        width = 300,
+        min = 480,
+        gap = 16,
+        pad = 16,
+        font = { title = 24, text = 16 }
     }
 }
 
-local function page(title, list)
+local function page(list)
     for _, row in ipairs(list) do
-        row.height = rows.row.height
+        row.inert = row.kind == "heading"
+        row.height = row.inert and rows.row.heading or rows.row.height
     end
-    return { title = title, rows = list }
+    return { rows = list }
 end
 
 local options = {
-    title = { text = "Options", size = 40 },
     main = "main",
     steps = { left = -1, right = 1 },
     reset = {
         title = "Reset",
-        description = "Restores every option to its default.",
+        description = "Restores the options on this tab to their defaults.",
         prompt = {
             title = "Reset Options",
-            message = "Restore all options to their defaults?",
+            message = "Restore this tab's options to their defaults?",
             confirm = "Reset"
         }
     },
     link = {
-        arrow = 32,
+        arrow = 40,
         gap = 12,
         none = "None",
         enabled = "%d enabled",
@@ -56,30 +83,25 @@ local options = {
         gap = 16,
         track = 4,
         handle = { width = 8, height = 22 }
+    },
+    choice = {
+        width = 240,
+        arrow = 40,
+        values = { false, true },
+        names = { "Off", "On" },
+        list = {
+            height = 32,
+            indent = 24,
+            arrow = 20,
+            font = 16
+        }
     }
 }
 options.pages = {
-    main = page("Options", {
+    main = page({
         {
-            title = "Graphics",
-            description = "Manage display, interface and render quality settings.",
-            kind = "link",
-            scene = "options",
-            page = "graphics"
-        },
-        {
-            title = "Audio",
-            description = "Manage audio playback speed and volume.",
-            kind = "link",
-            scene = "options",
-            page = "audio"
-        },
-        {
-            title = "Input",
-            description = "Manage keyboard shortcuts and controller settings.",
-            kind = "link",
-            scene = "options",
-            page = "input"
+            title = "Content",
+            kind = "heading"
         },
         {
             title = "Texture Packs",
@@ -96,6 +118,10 @@ options.pages = {
             source = "mods"
         },
         {
+            title = "Simulation",
+            kind = "heading"
+        },
+        {
             key = "tickSpeed",
             title = "Tick Speed",
             description = "The rate at which the simulator steps.",
@@ -103,6 +129,10 @@ options.pages = {
             min = 1,
             max = 128,
             format = function(value) return value == 1 and "1 tick/s" or value .. " ticks/s" end
+        },
+        {
+            title = "Other",
+            kind = "heading"
         },
         {
             key = "exportK3",
@@ -123,7 +153,11 @@ options.pages = {
             kind = "toggle"
         }
     }),
-    graphics = page("Graphics", {
+    graphics = page({
+        {
+            title = "Display",
+            kind = "heading"
+        },
         {
             key = "fullscreen",
             title = "Fullscreen",
@@ -153,6 +187,10 @@ options.pages = {
             kind = "toggle"
         },
         {
+            title = "Effects",
+            kind = "heading"
+        },
+        {
             key = "animatedBackground",
             title = "Animated Background",
             description = "Animates the grid background behind menus like this one.",
@@ -177,27 +215,43 @@ options.pages = {
             kind = "toggle"
         },
         {
-            key = "detailZoom",
-            title = "Detail Zoom",
-            description = "The zoom level at which cells stop being animated, shadows stop being drawn, and cell textures lose detail.",
-            kind = "slider",
-            min = 5,
-            max = 100,
-            format = percent
-        }
-    }),
-    input = page("Input", {
-        {
-            title = "Keybinds",
-            description = "Manage the keyboard shortcuts.",
-            kind = "link",
-            scene = "keybinds"
+            title = "Zoom",
+            kind = "heading"
         },
         {
-            title = "Controller Binds",
-            description = "Manage what each controller button does.",
-            kind = "link",
-            scene = "binds"
+            key = "animationZoom",
+            title = "Animation Zoom",
+            description = "Cells stop being animated when zoomed out past this level.",
+            kind = "slider",
+            min = 0,
+            max = 100,
+            format = percent,
+            over = "flatZoom"
+        },
+        {
+            key = "shadowZoom",
+            title = "Shadow Zoom",
+            description = "Shadows stop being drawn when zoomed out past this level.",
+            kind = "slider",
+            min = 0,
+            max = 100,
+            format = percent
+        },
+        {
+            key = "flatZoom",
+            title = "Detail Zoom",
+            description = "Cells are drawn as flat colors when zoomed out past this level. It can't be higher than Animation Zoom.",
+            kind = "slider",
+            min = 0,
+            max = 100,
+            format = percent,
+            under = "animationZoom"
+        }
+    }),
+    input = page({
+        {
+            title = "Cursor",
+            kind = "heading"
         },
         {
             key = "cursorSpeed",
@@ -213,6 +267,10 @@ options.pages = {
             title = "Cursor Snapping",
             description = "Settles the cursor onto the middle of a cell when the stick is let go.",
             kind = "toggle"
+        },
+        {
+            title = "Feedback",
+            kind = "heading"
         },
         {
             key = "rumble",
@@ -238,7 +296,11 @@ options.pages = {
             names = { "Auto", "Xbox", "PlayStation", "Nintendo", "Steam Deck" }
         }
     }),
-    audio = page("Audio", {
+    audio = page({
+        {
+            title = "Volume",
+            kind = "heading"
+        },
         {
             key = "musicVolume",
             title = "Music Volume",
@@ -249,21 +311,25 @@ options.pages = {
             format = percent
         },
         {
-            key = "musicSpeed",
-            title = "Music Speed",
-            description = "The playback speed of the music.",
-            kind = "slider",
-            min = 50,
-            max = 200,
-            format = percent
-        },
-        {
             key = "sfxVolume",
             title = "SFX Volume",
             description = "The volume of sound effects.",
             kind = "slider",
             min = 0,
             max = 100,
+            format = percent
+        },
+        {
+            title = "Playback",
+            kind = "heading"
+        },
+        {
+            key = "musicSpeed",
+            title = "Music Speed",
+            description = "The playback speed of the music.",
+            kind = "slider",
+            min = 50,
+            max = 200,
             format = percent
         }
     })

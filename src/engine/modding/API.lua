@@ -77,6 +77,7 @@ end
 ---@class ModOption
 ---@field key string setting name, gets the mod prefix
 ---@field title string name shown in the options menu
+---@field description? string text shown in the options sidebar
 ---@field kind "slider"|"toggle" input type
 ---@field default? any value used until the player changes it
 ---@field min? number lowest slider value
@@ -526,12 +527,13 @@ function API.new(mods, mod)
         end
     end
 
-    ---Adds a row to the options menu. A default also defines the setting.
+    ---Adds a row to the General tab of the options menu. A default also defines the setting.
     ---@param spec ModOption
     ---@example
     ---api.options.add({
     ---    key = "volume",
     ---    title = "Volume",
+    ---    description = "How loud the mod is.",
     ---    kind = "slider",
     ---    default = 5,
     ---    min = 0,
@@ -543,6 +545,7 @@ function API.new(mods, mod)
         table.insert(constants.options.pages.main.rows, {
             key = key(spec.key),
             title = spec.title,
+            description = spec.description,
             kind = spec.kind,
             min = spec.min,
             max = spec.max,

@@ -5,6 +5,7 @@ local Trash = setmetatable({
     k3 = 12,
     title = "Trash",
     description = "Deletes any cell that moves into it.",
+    classic = true,
     categories = { "trashes" },
     fixed = true,
     destroys = true

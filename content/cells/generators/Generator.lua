@@ -5,6 +5,7 @@ local Generator = setmetatable({
     k3 = 3,
     title = "Generator",
     description = "Clones the cell behind it and pushes it out the front.",
+    classic = true,
     categories = { "generators" },
     subtick = { "generator" },
     directional = true,

@@ -13,6 +13,7 @@ KeybindsScene.__index = KeybindsScene
 
 function KeybindsScene.new(data)
     local self = setmetatable({}, KeybindsScene)
+    self.tab = "keybinds"
     self:_build(data, config, data.keybinds, KeyCapture.new({ renderer = data.renderer, keybinds = data.keybinds }))
     return self
 end

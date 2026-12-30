@@ -5,6 +5,7 @@ local Wall = setmetatable({
     k3 = 1,
     title = "Wall",
     description = "Cannot be pushed, rotated, or destroyed.",
+    classic = true,
     categories = { "walls" },
     fixed = true,
     anchored = true

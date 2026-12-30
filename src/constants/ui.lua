@@ -50,7 +50,7 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
             flat = { low = 4, high = 16 },
             glint = { top = 15.75, bottom = 14 },
             width = 2,
-            highlight = 0.6,
+            hover = { fill = 0.06, length = 10, width = 3, slide = 4 },
             dash = 6,
             hole = { fill = 0.05, alpha = 0.5, speed = 24 },
             heading = { gap = 8, center = 0.56 }
@@ -123,7 +123,6 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
             },
             row = {
                 inset = 4,
-                hover = 0.06,
                 selected = 0.1,
                 outline = 0.8,
                 separator = 0.08
@@ -175,6 +174,13 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
             fill = 0.08,
             outline = 0.2
         },
+        chip = {
+            height = 24,
+            pad = 8,
+            gap = 6,
+            font = 12
+        },
+
         dropdown = {
             width = 200,
             height = 40,
@@ -182,8 +188,9 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen)
             inset = 12,
             icon = 28,
             gap = 10,
-            slide = 10,
-            speed = 20
+            pad = 4,
+            check = { size = 20, on = "checkmark", off = "unchecked" },
+            divider = 0.4
         }
     },
 

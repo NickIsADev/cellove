@@ -19,7 +19,6 @@ function Scrollable:setup(data)
     self.offsets = {}
     self.scroll = 0
     self.maxScroll = 0
-    self.fade = 1
     self.x, self.y, self.width, self.height = 0, 0, 0, 0
 end
 
@@ -71,7 +70,7 @@ function Scrollable:_drawScrollbar()
     if self.maxScroll <= 0 then return end
 
     local x, y, width, height = self:_thumb()
-    Panel.fill(x, y, width, height, colors.white, (self.grab and 0.7 or 0.4) * self.fade)
+    Panel.fill(x, y, width, height, colors.white, self.grab and 0.7 or 0.4)
 end
 
 function Scrollable:_clip()

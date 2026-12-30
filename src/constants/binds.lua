@@ -2,7 +2,6 @@ return {
     binds = {
         prefix = "gamepad.",
         held = ".hold",
-        title = { text = "Controller Binds", size = 40 },
         reset = {
             title = "Reset",
             description = "Restores every controller bind to its default.",
@@ -16,7 +15,6 @@ return {
             title = "Reset",
             description = "Restores this controller bind to its default."
         },
-        heading = 32,
         icon = 28,
         hold = {
             text = "Hold",
@@ -41,7 +39,7 @@ return {
             }
         },
         contexts = {
-            menu = { "select", "back", "remove", "confirm" },
+            menu = { "select", "back", "remove", "confirm", "tabPrev", "tabNext" },
             editor = { "place", "erase", "undo", "reset", "rotateCCW", "rotateCW", "cellWheel", "toolWheel", "edit", "pick", "zoomOut", "zoomIn", "toggle", "step", "library", "save", "screenshot", "pause" },
             puzzle = { "place", "toggle", "step", "reset", "zoomOut", "zoomIn", "screenshot", "pause" },
             playing = { "move", "fire", "click", "zoomOut", "zoomIn", "toggle", "reset", "pause" },
@@ -248,6 +246,18 @@ return {
                 button = "start",
                 fixed = true,
                 key = "return"
+            },
+            {
+                id = "tabPrev",
+                button = "leftshoulder",
+                fixed = true,
+                key = "q"
+            },
+            {
+                id = "tabNext",
+                button = "rightshoulder",
+                fixed = true,
+                key = "e"
             },
             {
                 id = "move",

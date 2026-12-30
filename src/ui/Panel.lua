@@ -2,7 +2,6 @@ local constants = require("src/constants")
 local utils = require("src/utils")
 
 local config = constants.ui.panel
-local row = constants.ui.list.row
 local colors = constants.ui.colors
 local heading = config.heading
 local skin
@@ -123,34 +122,34 @@ function Panel.corners(x, y, width, height, length, thickness, color, alpha)
     end
 end
 
-function Panel.placeholder(x, y, width, height, fade)
-    Panel.fill(x, y, width, height, colors.white, config.hole.fill * fade)
-    Panel.dashed(x, y, width, height, colors.white, config.hole.alpha * fade, love.timer.getTime() * config.hole.speed)
+function Panel.placeholder(x, y, width, height)
+    Panel.fill(x, y, width, height, colors.white, config.hole.fill)
+    Panel.dashed(x, y, width, height, colors.white, config.hole.alpha, love.timer.getTime() * config.hole.speed)
 end
 
-function Panel.selected(x, y, width, height, fade)
-    fade = fade or 1
+function Panel.hover(x, y, width, height, amount)
+    if amount < 0.01 then return end
 
-    Panel.fill(x, y, width, height, colors.white, row.selected * fade)
-    Panel.outline(x, y, width, height, colors.white, row.outline * fade)
+    local look = config.hover
+    local out = look.slide * (1 - amount)
+
+    Panel.fill(x, y, width, height, colors.white, look.fill * amount)
+    Panel.corners(x - out, y - out, width + out * 2, height + out * 2,
+        math.min(look.length, math.floor(height / 3)), look.width, colors.white, amount)
 end
 
 function Panel.draw(x, y, width, height, style)
     style = style or {}
-    local fade = style.fade or 1
-
-    local alpha = (style.alpha or config.alpha) * fade
+    local alpha = style.alpha or config.alpha
 
     if style.fill then
         Panel.fill(x, y, width, height, style.fill, alpha)
     else
         wall(x, y, width, height, alpha)
     end
-    Panel.outline(x, y, width, height, style.border or colors.outline, (style.borderAlpha or 1) * fade)
+    Panel.outline(x, y, width, height, style.border or colors.outline, style.borderAlpha or 1)
 
-    if style.highlight and style.highlight > 0 then
-        Panel.outline(x, y, width, height, colors.white, config.highlight * style.highlight)
-    end
+    if style.highlight then Panel.hover(x, y, width, height, style.highlight) end
 end
 
 function Panel.headingWidth(font, title, texture)

@@ -2,6 +2,7 @@ local IconButton = require("src/ui/widgets/IconButton")
 local Dropdown = require("src/ui/widgets/Dropdown")
 local ScrollList = require("src/ui/widgets/ScrollList")
 local TextField = require("src/ui/widgets/TextField")
+local ChipBar = require("src/ui/widgets/ChipBar")
 local Panel = require("src/ui/Panel")
 local Shine = require("src/ui/decor/Shine")
 local Tooltip = require("src/ui/overlays/Tooltip")
@@ -14,7 +15,10 @@ local config = constants.library
 local syntax = config.search
 local colors = constants.ui.colors
 
-local titles, parents, lines = {}, {}, {}
+local titles, parents, lines, symbols = {}, {}, {}, {}
+for _, hint in ipairs(syntax.hints) do
+    symbols[hint.symbol] = hint.kind
+end
 for _, category in ipairs(constants.registry.categories) do
     titles[category.id], parents[category.id] = category.title, category.parent
 end
@@ -119,7 +123,7 @@ local function parse(query)
     for word in query:gmatch("%S+") do
         local negated = word:sub(1, 1) == syntax.negate
         local body = negated and word:sub(2) or word
-        local kind = syntax.symbols[body:sub(1, 1)]
+        local kind = symbols[body:sub(1, 1)]
         local last = terms[#terms]
 
         if not (kind or negated) and last and syntax.phrases[last.kind] then
@@ -157,6 +161,11 @@ function CellBrowser:setup(data)
     self.all = {}
 
     self.search = TextField.new({ renderer = data.renderer, placeholder = config.placeholder })
+    self.hints = ChipBar.new({
+        renderer = data.renderer,
+        items = syntax.hints,
+        onPick = function(hint) self:_insert(hint.symbol) end
+    })
     self.filter = IconButton.new({
         id = "filter",
         renderer = data.renderer,
@@ -179,11 +188,8 @@ function CellBrowser:setup(data)
     })
     self.dropdown = Dropdown.new({
         renderer = data.renderer,
-        items = config.sorts,
-        onPick = function(item)
-            self.sort = item.id
-            self:_refresh()
-        end
+        items = data.sorts or config.sorts,
+        onPick = function(item) self:_pickSort(item) end
     })
 
     self.tools = { self.filter }
@@ -206,7 +212,10 @@ function CellBrowser:_layout()
     end
     self.search:place(box.x + pad, top, right - box.x - pad)
 
-    local bodyY = top + filter + gap
+    local hintY = top + filter + gap
+    self.hints:place(box.x + pad, hintY, box.width - pad * 2)
+
+    local bodyY = hintY + constants.ui.chip.height + gap
     local bodyHeight = box.y + box.height - pad - bodyY
     local listX = box.x + pad + config.sidebar + gap
     self.categories:place(box.x + pad, bodyY, config.sidebar, bodyHeight)
@@ -318,8 +327,37 @@ function CellBrowser:_refresh()
     if not index then self.cells:resetScroll() end
 end
 
+function CellBrowser:_light()
+    local terms = parse(self.search.text)
+    local term = terms[#terms]
+    local lit = {}
+
+    if term then
+        if term.negated then lit[#lit + 1] = syntax.negate end
+        for _, hint in ipairs(syntax.hints) do
+            if hint.kind == term.kind then lit[#lit + 1] = hint.symbol end
+        end
+    end
+    self.hints:light(lit)
+end
+
+function CellBrowser:_insert(symbol)
+    local text = self.search.text
+    local last = text:match("%S*$")
+
+    if last ~= "" and (last ~= syntax.negate or symbol == syntax.negate) then text = text .. " " end
+    self.search:set(text .. symbol)
+    self:_typed()
+end
+
 function CellBrowser:_typed()
     self.current = nil
+    self:_light()
+    self:_refresh()
+end
+
+function CellBrowser:_pickSort(item)
+    self.sort = item.id
     self:_refresh()
 end
 
@@ -420,10 +458,13 @@ function CellBrowser:_drawCell(class, x, y, width, height)
 end
 
 function CellBrowser:_drawTooltip()
+    if self.dropdown.shown then return end
+
     local mx, my = love.mouse.getPosition()
-    local index = not self.dropdown.shown and self.cells:rowAt(mx, my)
+    local index = self.cells:rowAt(mx, my)
 
     if index then self.tooltip:draw(self:_describe(self.cells.items[index], index, mx, my)) end
+    self.hints:drawTooltip(self.tooltip)
     for _, tool in ipairs(self.tools) do tool:drawTooltip(self.tooltip) end
 end
 
@@ -445,6 +486,7 @@ function CellBrowser:open(classes)
     self.active = true
     self.dropdown:hide()
     self.search:set("")
+    self:_light()
     self.keyRepeat = love.keyboard.hasKeyRepeat()
     love.keyboard.setKeyRepeat(true)
 
@@ -465,6 +507,7 @@ function CellBrowser:update(dt)
     self:_layout()
     self.search:update(dt)
     for _, tool in ipairs(self.tools) do tool:update(dt) end
+    self.hints:update(dt, not self.dropdown.shown)
     self.categories:update(dt, not self.dropdown.shown)
     self.cells:update(dt, not self.dropdown.shown)
     self.dropdown:update(dt)
@@ -474,6 +517,7 @@ function CellBrowser:targets(add)
     if self.dropdown.shown then return self.dropdown:targets(add) end
 
     self.search:targets(add)
+    self.hints:targets(add)
     for _, tool in ipairs(self.tools) do tool:targets(add) end
     self.categories:targets(add)
     self.cells:targets(add)
@@ -491,9 +535,11 @@ function CellBrowser:mousepressed(x, y, button)
         self:close()
     else
         local tool = self:_tool(x, y)
-        if tool then
+        if self.search:contains(x, y) then
+            self.search:mousepressed(x, y, button)
+        elseif tool then
             self.actions[tool.id](self)
-        elseif not (self.cells:mousepressed(x, y, button) or self.categories:mousepressed(x, y, button)) then
+        elseif not (self.hints:mousepressed(x, y) or self.cells:mousepressed(x, y, button) or self.categories:mousepressed(x, y, button)) then
             self:_click(x, y)
         end
     end
@@ -501,11 +547,13 @@ function CellBrowser:mousepressed(x, y, button)
 end
 
 function CellBrowser:mousemoved(x, y)
+    self.search:mousemoved(x)
     self.cells:mousemoved(x, y)
     self.categories:mousemoved(x, y)
 end
 
 function CellBrowser:mousereleased()
+    self.search:mousereleased()
     self.cells:mousereleased()
     self.categories:mousereleased()
 end
@@ -522,10 +570,11 @@ function CellBrowser:keypressed(key)
         self.cells:move(-1)
     elseif key == "down" then
         self.cells:move(1)
-    elseif (key == "left" or key == "right") and not VirtualInput.typing then
+    elseif (key == "left" or key == "right") and self.search.text == "" and not VirtualInput.typing then
         self:_shiftCategory(key == "left" and -1 or 1)
-    elseif self.search:keypressed(key) then
-        self:_typed()
+    else
+        local text = self.search.text
+        if self.search:keypressed(key) and self.search.text ~= text then self:_typed() end
     end
     return true
 end
@@ -558,6 +607,7 @@ function CellBrowser:draw()
     Panel.draw(box.x, box.y, box.width, box.height, { alpha = 1 })
 
     self.search:draw()
+    self.hints:draw()
     for _, tool in ipairs(self.tools) do tool:draw() end
     self.categories:draw()
     self.cells:draw()

@@ -16,7 +16,22 @@ Library.__index = Library
 
 function Library.new(data)
     local self = setmetatable({}, Library)
-    self:setup({ renderer = data.renderer, onPick = data.onPick })
+    local classic = {
+        id = config.classic.id,
+        title = config.classic.title,
+        divider = true
+    }
+    local sorts = { unpack(config.sorts) }
+    sorts[#sorts + 1] = classic
+
+    self:setup({
+        renderer = data.renderer,
+        onPick = data.onPick,
+        sorts = sorts
+    })
+    self.classic = classic
+    self.settings = data.settings
+    self.filter.title, self.filter.description = config.classic.button.title, config.classic.button.description
     self.registry = data.registry
     self.keybinds = data.keybinds
     self.toolbar = data.toolbar
@@ -37,6 +52,23 @@ function Library.new(data)
     return self
 end
 
+function Library:_classes()
+    local classes = {}
+    self.classic.checked = self.settings:get("classicOnly")
+
+    for _, class in ipairs(self.registry:list()) do
+        if self.toolbar:allows(class) then classes[#classes + 1] = class end
+    end
+    return classes
+end
+
+function Library:_pickSort(item)
+    if item ~= self.classic then return CellBrowser._pickSort(self, item) end
+
+    self.settings:set("classicOnly", not self.settings:get("classicOnly"))
+    self:_load(self:_classes())
+end
+
 function Library:_askReset()
     local text = config.reset.prompt
 
@@ -54,10 +86,12 @@ end
 
 function Library:_drawExtras(class, x, y, width, height)
     local bx, by, size = addBox(x, y, width, height)
-    local icon = self.renderer.textures.ui[self.toolbar:has(class) and "subtract" or "add"]
-    local alpha = utils.inside(love.mouse.getX(), love.mouse.getY(), bx, by, size, size) and 1 or 0.6
+    local toggle = config.toggle
+    local over = utils.inside(love.mouse.getX(), love.mouse.getY(), bx, by, size, size)
+    local look = self.toolbar:has(class) and (over and toggle.remove or toggle.added) or (over and toggle.over or toggle.add)
+    local icon = self.renderer.textures.ui[look.texture]
 
-    love.graphics.setColor(utils.fromHex(colors.white, alpha))
+    love.graphics.setColor(utils.fromHex(colors[look.tint], look.alpha))
     love.graphics.draw(icon, bx, by, 0, size / icon:getWidth(), size / icon:getHeight())
 end
 
@@ -91,7 +125,7 @@ function Library:targets(add)
 end
 
 function Library:open()
-    CellBrowser.open(self, self.registry:list())
+    CellBrowser.open(self, self:_classes())
 end
 
 function Library:keypressed(key)

@@ -11,7 +11,8 @@ ScrollList.__index = ScrollList
 
 function ScrollList.new(data)
     local self = setmetatable({}, ScrollList)
-    self:setup({ renderer = data.renderer, pad = config.pad })
+    self:setup({ renderer = data.renderer, pad = data.pad or config.pad })
+    self.alpha = data.alpha
     self.rowHeight = data.rowHeight
     self.drawRow = data.drawRow
     self.emptyText = data.emptyText or ""
@@ -29,15 +30,15 @@ function ScrollList:_drawBackdrop(index, x, y, width, height)
     local bw, bh = width - inset * 2, height - inset * 2
 
     if index == self.selected then
-        Panel.fill(bx, by, bw, bh, colors.white, row.selected * self.fade)
-        Panel.outline(bx, by, bw, bh, colors.white, row.outline * self.fade)
+        Panel.fill(bx, by, bw, bh, colors.white, row.selected)
+        Panel.outline(bx, by, bw, bh, colors.white, row.outline)
     else
-        Panel.fill(bx, by, bw, bh, colors.white, row.hover * (self.hover[index] or 0) * self.fade)
+        Panel.hover(bx, by, bw, bh, self.hover[index] or 0)
     end
 
     local beside = index == self.selected or index + 1 == self.selected
     if index < #self.items and not beside then
-        Panel.fill(x + inset, y + height - 1, width - inset * 2, 1, colors.white, row.separator * self.fade)
+        Panel.fill(x + inset, y + height - 1, width - inset * 2, 1, colors.white, row.separator)
     end
 end
 
@@ -54,7 +55,7 @@ function ScrollList:_drawHole()
     if height <= 0 then return end
 
     local x, y, width = left + inset, top + self.holeAt - self.scroll + inset, self:_rowWidth() - inset * 2
-    Panel.placeholder(x, y, width, height, self.fade)
+    Panel.placeholder(x, y, width, height)
 end
 
 function ScrollList:drawItem(index, item, x, y, width, height)
@@ -118,7 +119,7 @@ end
 function ScrollList:draw()
     local left, top, width, height = self:_inner()
     Panel.draw(self.x, self.y, self.width, self.height, {
-        fade = self.fade,
+        alpha = self.alpha,
         border = self.target and colors.white,
         borderAlpha = self.target and config.target
     })

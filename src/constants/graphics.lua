@@ -10,7 +10,6 @@ return {
 
     renderer = {
         atlas = 2048,
-        flat = 0.08,
         clear = { 0, 0, 0, 0 },
         box = {
             fill = 0.15,

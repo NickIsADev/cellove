@@ -23,6 +23,7 @@ Set these in the table you pass to `setmetatable`.
 | `name` | `string` | | required, lowercase letters, digits and `_`. must be set on the class itself |
 | `title` | `string` | `"Base"` | name in the library |
 | `description` | `string` | `""` | description in the library |
+| `classic` | `boolean` | | from the original Cell Machine or Mystic Mod. shown when the library's Classic Only filter is on. must be set on the class itself |
 | `categories` | `table` | | required, list of [category IDs](Creating-Cells#categories) |
 | `k3` | `number` or `string` | | the cell's ID in CelLua or BHMod, used by the K3 format. must be set on the class itself. a contraption with a cell that has none is exported in the other format |
 | `properties` | `table` | `{}` | [property definitions](Creating-Cells#properties) |

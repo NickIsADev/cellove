@@ -6,6 +6,7 @@ local Mover = setmetatable({
     k3 = 2,
     title = "Mover",
     description = "Moves forward every tick, pushing whatever is in front of it.",
+    classic = true,
     categories = { "movers" },
     subtick = { "mover" },
     rear = true,

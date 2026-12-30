@@ -6,7 +6,6 @@ local utils = require("src/utils")
 
 local config = constants.options
 local layout = constants.rows
-local toggle = constants.ui.toggle
 local colors = constants.ui.colors
 
 local OptionsScene = setmetatable({}, { __index = RowScene })
@@ -19,9 +18,10 @@ function OptionsScene.new(data)
     self.texturePacks = data.texturePacks
     self.mods = data.mods
     self.drawers = {
+        heading = self._drawHeading,
         link = self._drawLink,
         slider = self._drawSlider,
-        toggle = self._drawToggle,
+        toggle = self._drawChoice,
         choice = self._drawChoice
     }
     return self
@@ -52,13 +52,20 @@ function OptionsScene:_sliderValue(index, mouseX)
     return row.min + math.floor(t * (row.max - row.min) + 0.5)
 end
 
+function OptionsScene:_set(row, value)
+    if row.under then value = math.min(value, self.settings:get(row.under)) end
+
+    self.settings:set(row.key, value)
+    if row.over and self.settings:get(row.over) > value then self.settings:set(row.over, value) end
+end
+
 function OptionsScene:_drag(index, x)
     local row, value = self.rows[index], self:_sliderValue(index, x)
 
     if row.deferred then
         self.pending = value
     else
-        self.settings:set(row.key, value)
+        self:_set(row, value)
     end
 end
 
@@ -111,38 +118,70 @@ function OptionsScene:_drawSlider(index, row, x, y, width, height)
     love.graphics.print(text, x + width - layout.row.pad - font:getWidth(text), centerY - font:getHeight() / 2)
 end
 
-function OptionsScene:_drawToggle(index, row, x, y, width, height)
-    local renderer = self.renderer
-    local hover = self.hover[index]
-    local look = self.settings:get(row.key) and toggle.on or toggle.off
-    local texture = renderer.textures.ui[look.texture]
-    local scale = toggle.size / texture:getWidth()
+function OptionsScene:_choices(row)
+    local values = row.values or config.choice.values
+    return values, utils.indexOf(values, self.settings:get(row.key)) or 1
+end
 
-    self:_drawFrame(index, row, x, y, width, height)
-
-    love.graphics.setColor(utils.fromHex(colors[look.tint], 0.8 + 0.2 * hover))
-    love.graphics.draw(texture, x + width - layout.row.pad - toggle.size, y + (height - toggle.size) / 2, 0, scale, scale)
+function OptionsScene:_choiceX(x, width)
+    return x + width - layout.row.pad - config.choice.width
 end
 
 function OptionsScene:_drawChoice(index, row, x, y, width, height)
+    local choice = config.choice
+    local hover = self.hover[index]
+    local arrow = self.renderer.textures.ui.arrow
+    local scale = choice.arrow / arrow:getWidth()
     local font = self:_drawFrame(index, row, x, y, width, height)
-    local text = row.names[utils.indexOf(row.values, self.settings:get(row.key)) or 1]
+    local _, current = self:_choices(row)
+    local text = (row.names or choice.names)[current]
+    local left, centerY = self:_choiceX(x, width), y + height / 2
+
+    love.graphics.setColor(utils.fromHex(colors.white, 0.5 + 0.5 * hover))
+    love.graphics.draw(arrow, left + choice.arrow / 2, centerY, math.pi, scale, scale, arrow:getWidth() / 2, arrow:getHeight() / 2)
+    love.graphics.draw(arrow, left + choice.width - choice.arrow / 2, centerY, 0, scale, scale, arrow:getWidth() / 2, arrow:getHeight() / 2)
 
     love.graphics.setColor(utils.fromHex(colors.white))
-    love.graphics.print(text, x + width - layout.row.pad - font:getWidth(text), y + (height - font:getHeight()) / 2)
+    utils.printFitted(text, left + choice.arrow + math.max(0, (choice.width - choice.arrow * 2 - font:getWidth(text)) / 2),
+        centerY - font:getHeight() / 2, choice.width - choice.arrow * 2)
+end
+
+function OptionsScene:_drawChoices(row, x, y, width)
+    if not (row.kind == "toggle" or row.kind == "choice") then return end
+
+    local list = config.choice.list
+    local font = self.renderer:font(list.font)
+    local arrow = self.renderer.textures.ui.arrow
+    local scale = list.arrow / arrow:getWidth()
+    local _, current = self:_choices(row)
+
+    love.graphics.setFont(font)
+    for index, name in ipairs(row.names or config.choice.names) do
+        local top = y + (index - 1) * list.height
+        local tint = index == current and colors.dark or colors.white
+
+        if index == current then
+            Panel.fill(x, top, width, list.height, colors.white, 1)
+            love.graphics.setColor(utils.fromHex(tint))
+            love.graphics.draw(arrow, x + list.indent / 2, top + list.height / 2, 0, scale, scale,
+                arrow:getWidth() / 2, arrow:getHeight() / 2)
+        end
+        love.graphics.setColor(utils.fromHex(tint))
+        utils.printFitted(name, x + list.indent, top + (list.height - font:getHeight()) / 2, width - list.indent)
+    end
 end
 
 function OptionsScene:_cycle(row, step)
-    local index = utils.indexOf(row.values, self.settings:get(row.key)) or 1
-    self.settings:set(row.key, row.values[(index - 1 + step) % #row.values + 1])
+    local values, index = self:_choices(row)
+    self.settings:set(row.key, values[(index - 1 + step) % #values + 1])
 end
 
 function OptionsScene:_press(index, row, x)
-    if row.kind == "toggle" then
-        self.settings:set(row.key, not self.settings:get(row.key))
-        Audio.play("click")
-    elseif row.kind == "choice" then
-        self:_cycle(row, 1)
+    if row.kind == "toggle" or row.kind == "choice" then
+        local left, _, width = self.list:bounds(index)
+        local arrow = self:_choiceX(left, width)
+
+        self:_cycle(row, x >= arrow and x <= arrow + config.choice.arrow and -1 or 1)
         Audio.play("click")
     elseif row.kind == "slider" then
         local left, span = self:_sliderBounds(index)
@@ -161,7 +200,9 @@ function OptionsScene:_press(index, row, x)
 end
 
 function OptionsScene:_restore()
-    self.settings:reset()
+    for _, row in ipairs(self.rows) do
+        if row.key then self.settings:restore(row.key) end
+    end
 end
 
 function OptionsScene:enter(previous, data)
@@ -169,7 +210,7 @@ function OptionsScene:enter(previous, data)
     self.drag = nil
     self.keyRepeat = love.keyboard.hasKeyRepeat()
     love.keyboard.setKeyRepeat(true)
-    self.title.text = config.pages[self.page].title
+    self.tab = self.page
     self:_setRows(config.pages[self.page].rows)
     RowScene.enter(self, previous, data)
 end
@@ -183,8 +224,8 @@ function OptionsScene:nudge(dx)
     local row = index and self.rows[index]
 
     if row and row.kind == "slider" then
-        self.settings:set(row.key, utils.clamp(self.settings:get(row.key) + dx, row.min, row.max))
-    elseif row and row.kind == "choice" then
+        self:_set(row, utils.clamp(self.settings:get(row.key) + dx, row.min, row.max))
+    elseif row and (row.kind == "toggle" or row.kind == "choice") then
         self:_cycle(row, dx)
     else
         return false

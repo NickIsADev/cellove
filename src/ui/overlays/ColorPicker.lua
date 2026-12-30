@@ -183,6 +183,8 @@ function ColorPicker:mousepressed(x, y, button)
         self.dragging = "square"
     elseif utils.inside(x, y, box.barX, box.squareY, config.bar, config.square) then
         self.dragging = "bar"
+    elseif self.field:contains(x, y) then
+        self.field:mousepressed(x, y, button)
     elseif self.confirmButton:hit(x, y) then
         self:_confirm()
     elseif self.cancelButton:hit(x, y) then
@@ -194,10 +196,12 @@ function ColorPicker:mousepressed(x, y, button)
 end
 
 function ColorPicker:mousemoved(x, y)
+    self.field:mousemoved(x)
     if self.dragging then self:_pick(x, y) end
 end
 
 function ColorPicker:mousereleased()
+    self.field:mousereleased()
     self.dragging = nil
 end
 

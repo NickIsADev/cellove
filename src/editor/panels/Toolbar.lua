@@ -72,6 +72,18 @@ function Toolbar:_parse(layout)
     end
 end
 
+function Toolbar:_filter(list)
+    local classes = {}
+    for _, class in ipairs(list) do
+        if self:allows(class) then classes[#classes + 1] = class end
+    end
+    return classes
+end
+
+function Toolbar:_history()
+    return self:_filter(self.history)
+end
+
 function Toolbar:_store()
     local ids = {}
     for _, class in ipairs(self.items) do
@@ -103,9 +115,10 @@ end
 function Toolbar:_paging()
     local step = config.slot + config.pad
     local room = love.graphics.getWidth() - config.start - self:_reserve()
-    local arrows = #self.items * step > room
+    local count = #self:cells()
+    local arrows = count * step > room
     local perPage = math.max(1, math.floor((arrows and room - step * 2 or room) / step))
-    local pages = math.max(1, math.ceil(#self.items / perPage))
+    local pages = math.max(1, math.ceil(count / perPage))
 
     self.page = utils.clamp(self.page, 1, pages)
     return step, perPage, pages, arrows
@@ -113,10 +126,10 @@ end
 
 function Toolbar:_order()
     local drag = self.drag
-    if not (drag and drag.active) then return self.items end
+    if not (drag and drag.active) then return self:cells() end
 
     local order = {}
-    for _, class in ipairs(self.items) do
+    for _, class in ipairs(self:cells()) do
         if class ~= drag.class then order[#order + 1] = class end
     end
     table.insert(order, utils.clamp(drag.index, 1, #order + 1), drag.class)
@@ -171,7 +184,8 @@ end
 function Toolbar:_recent()
     if self.reveal == 0 then return end
 
-    local step, count, pop = config.slot + config.pad, #self.history, config.pop
+    local history = self:_history()
+    local step, count, pop = config.slot + config.pad, #history, config.pop
     local box = {
         width = step + config.pad,
         height = count * step + config.pad,
@@ -180,7 +194,7 @@ function Toolbar:_recent()
     box.x = love.graphics.getWidth() - config.pad * 2 - config.slot
     box.y = love.graphics.getHeight() - config.height - config.gap - box.height
 
-    for index, class in ipairs(self.history) do
+    for index, class in ipairs(history) do
         local y = box.y + box.height - index * step
         local grow = utils.clamp(self.reveal * (1 + pop.stagger * (count - 1)) - (index - 1) * pop.stagger, 0, 1)
 
@@ -285,6 +299,10 @@ function Toolbar:_drawCard(class, state, rotation)
         end)
 end
 
+function Toolbar:allows(class)
+    return not self.settings:get("classicOnly") or rawget(class, "classic")
+end
+
 function Toolbar:has(class)
     return utils.has(self.items, class)
 end
@@ -342,7 +360,7 @@ function Toolbar:slotAt(x, y)
 end
 
 function Toolbar:cells()
-    return self.items
+    return self:_filter(self.items)
 end
 
 function Toolbar:targets(add)
@@ -357,7 +375,7 @@ function Toolbar:targets(add)
 
     self.picker:targets(add)
     self.library:targets(add)
-    if #self.history == 0 then return end
+    if #self:_history() == 0 then return end
 
     slot(love.graphics.getWidth() - config.pad - config.slot, self:_rowY())
 
@@ -429,7 +447,7 @@ function Toolbar:mousepressed(x, y, button)
             x = x,
             y = y,
             active = false,
-            index = utils.indexOf(self.items, class),
+            index = utils.indexOf(self:cells(), class),
             card = Lift.new(self.xs[class], self:_rowY())
         }
     elseif self.library:hit(x, y) then
@@ -440,7 +458,7 @@ function Toolbar:mousepressed(x, y, button)
         self.page = self.page - 1
     elseif self.next:hit(x, y) then
         self.page = self.page + 1
-    elseif self:_overInfo(x, y) and #self.history > 0 then
+    elseif self:_overInfo(x, y) and #self:_history() > 0 then
         Audio.play("click")
         self.open = not self.open
     end
@@ -459,7 +477,13 @@ function Toolbar:mousereleased(x, y, button)
     if not drag or button ~= 1 then return end
 
     if drag.active then
-        self.items = self:_order()
+        local order, slot = self:_order(), 0
+        for index, class in ipairs(self.items) do
+            if self:allows(class) then
+                slot = slot + 1
+                self.items[index] = order[slot]
+            end
+        end
         self.settle = { class = drag.class, landing = Lift.release(drag.card) }
         self:_store()
     else
@@ -486,7 +510,7 @@ function Toolbar:draw(rotation)
     love.graphics.rectangle("fill", config.start - config.gap, h - config.height + config.margin, 2, config.slot)
     love.graphics.rectangle("fill", w - self:_reserve(), h - config.height + config.margin, 2, config.slot)
 
-    if #self.items == 0 then
+    if #view.slots == 0 then
         local font, previousFont = self.renderer:font(config.empty.font), love.graphics.getFont()
 
         love.graphics.setFont(font)
@@ -512,7 +536,7 @@ function Toolbar:draw(rotation)
             if not (held and slot.class == held.class) then
                 self:_drawSlot(slot, rotation)
             elseif drag then
-                Panel.placeholder(x + config.inset, slot.y + config.inset, config.slot - config.inset * 2, config.slot - config.inset * 2, 1)
+                Panel.placeholder(x + config.inset, slot.y + config.inset, config.slot - config.inset * 2, config.slot - config.inset * 2)
             end
         end
     end

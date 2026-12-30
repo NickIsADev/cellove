@@ -83,10 +83,8 @@ function Settings:notify(key)
     end
 end
 
-function Settings:reset()
-    for key, default in pairs(self.defaults) do
-        self:set(key, default)
-    end
+function Settings:restore(key)
+    self:set(key, self.defaults[key])
 end
 
 function Settings:listen(key, callback)

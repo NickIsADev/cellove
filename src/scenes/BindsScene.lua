@@ -15,6 +15,7 @@ BindsScene.__index = BindsScene
 
 function BindsScene.new(data)
     local self = setmetatable({}, BindsScene)
+    self.tab = "binds"
     self.hints = ButtonHints.new({
         renderer = data.renderer,
         binds = data.binds,

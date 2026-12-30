@@ -27,7 +27,7 @@ function BaseBindScene:_build(data, config, store, capture)
                 rows[#rows + 1] = {
                     kind = "heading",
                     title = group,
-                    height = config.heading,
+                    height = layout.row.heading,
                     inert = true
                 }
             end
@@ -41,14 +41,6 @@ function BaseBindScene:_build(data, config, store, capture)
         end
     end
     self:_setRows(rows)
-end
-
-function BaseBindScene:_drawHeading(_, row, x, y, _, height)
-    local font = self.renderer:font(layout.font.text)
-
-    love.graphics.setFont(font)
-    love.graphics.setColor(utils.fromHex(colors.muted))
-    love.graphics.print(row.title, x, y + (height - font:getHeight()) / 2)
 end
 
 function BaseBindScene:_resetBox(x, y, width, height)

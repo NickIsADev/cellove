@@ -456,12 +456,13 @@ return {
         search = {
             negate = "!",
             phrases = { description = true, category = true, exact = true },
-            symbols = {
-                ["#"] = "id",
-                ["@"] = "description",
-                ["/"] = "category",
-                [":"] = "subtick",
-                ["="] = "exact"
+            hints = {
+                { symbol = "#", kind = "id", title = "ID", description = "Finds a cell by ID, like #2." },
+                { symbol = "@", kind = "description", title = "Description", description = "Searches descriptions, like @pushes." },
+                { symbol = "/", kind = "category", title = "Category", description = "Searches categories, like /movers." },
+                { symbol = ":", kind = "subtick", title = "Subtick", description = "Finds cells by subtick number, like :34." },
+                { symbol = "=", kind = "exact", title = "Exact", description = "Matches a whole name, like =mover." },
+                { symbol = "!", title = "Exclude", description = "Hides matches, like !/movers." }
             }
         },
         empty = "No cells found...",
@@ -478,7 +479,7 @@ return {
         row = {
             height = 56,
             icon = 40,
-            add = 24,
+            add = 28,
             pad = 12,
             font = { title = 16, category = 12 },
             dot = { gap = 8, nudge = -1, radius = 2, segments = 16 }
@@ -487,6 +488,14 @@ return {
             size = 40,
             title = "Sort",
             description = "Changes how cells are ordered."
+        },
+        classic = {
+            id = "classic",
+            title = "Classic Only",
+            button = {
+                title = "Sort and Filter",
+                description = "Changes which cells are shown and how they're ordered."
+            }
         },
         reset = {
             texture = "rotator_180",
@@ -499,12 +508,18 @@ return {
                 confirm = "Reset"
             }
         },
+        toggle = {
+            add = { texture = "add", tint = "white", alpha = 0.4 },
+            over = { texture = "add", tint = "white", alpha = 1 },
+            added = { texture = "checkmark", tint = "accent", alpha = 1 },
+            remove = { texture = "subtract", tint = "danger", alpha = 1 }
+        },
         add = { title = "Add to Toolbar", description = "Adds the cell to the toolbar." },
         remove = { title = "Remove from Toolbar", description = "Removes the cell from the toolbar." },
         sorts = {
-            { id = "category", title = "Category (A-Z)" },
-            { id = "name", title = "Name (A-Z)" },
-            { id = "nameDesc", title = "Name (Z-A)" },
+            { id = "category", title = "Category", detail = "A-Z" },
+            { id = "name", title = "Name", detail = "A-Z" },
+            { id = "nameDesc", title = "Name", detail = "Z-A" },
             { id = "subtick", title = "Subtick" }
         }
     }

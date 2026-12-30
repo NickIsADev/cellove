@@ -13,7 +13,6 @@ return {
             lgui = true,
             rgui = true
         },
-        title = { text = "Keybinds", size = 40 },
         reset = {
             title = "Reset",
             description = "Restores every keybind to its default.",
@@ -27,7 +26,6 @@ return {
             title = "Reset",
             description = "Restores this keybind to its default."
         },
-        heading = 32,
         capture = {
             locked = { escape = true },
             cancel = "Esc to cancel"

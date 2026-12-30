@@ -135,6 +135,10 @@ function SceneManager:switch(name, data)
     end
 end
 
+function SceneManager:swap(name, data)
+    if not self.pending then self:_enter(name, data) end
+end
+
 function SceneManager:run(action, text)
     if self.pending then return end
 

@@ -79,7 +79,7 @@ function PauseMenu:_drawRow(index)
     local scale = row.icon / icon:getWidth()
 
     local inset = constants.ui.list.row.inset
-    Panel.selected(x + inset, y + inset, width - config.pad * 2 - inset * 2, row.height - inset * 2, hover)
+    Panel.hover(x + inset, y + inset, width - config.pad * 2 - inset * 2, row.height - inset * 2, hover)
 
     love.graphics.setColor(utils.fromHex(colors[spec.tint or "white"], 0.7 + 0.3 * hover))
     love.graphics.draw(icon, x + row.gap + row.icon / 2, y + row.height / 2, spec.rotation or 0, scale, scale,

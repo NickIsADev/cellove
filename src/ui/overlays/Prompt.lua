@@ -228,7 +228,9 @@ function Prompt:mousepressed(x, y, button)
     end
     if hit then return true end
 
-    if self.confirmButton:hit(x, y) then
+    if self.field and self.field:contains(x, y) then
+        self.field:mousepressed(x, y, button)
+    elseif self.confirmButton:hit(x, y) then
         self:_confirm()
     elseif self.cancelButton:hit(x, y) then
         self:_cancel()
@@ -238,6 +240,7 @@ end
 
 function Prompt:mousemoved(x, y)
     self.cellPicker:mousemoved(x, y)
+    if self.field then self.field:mousemoved(x) end
     for _, input in ipairs(self.inputs) do
         if input.mousemoved then input:mousemoved(x, y) end
     end
@@ -245,6 +248,7 @@ end
 
 function Prompt:mousereleased(x, y, button)
     self.cellPicker:mousereleased()
+    if self.field then self.field:mousereleased() end
     for _, input in ipairs(self.inputs) do
         if input.mousereleased then input:mousereleased(x, y, button) end
     end

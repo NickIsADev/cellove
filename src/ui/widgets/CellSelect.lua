@@ -48,8 +48,9 @@ function CellSelect:draw()
     love.graphics.setColor(utils.fromHex(colors.white, 0.8 + 0.2 * self.hover))
     love.graphics.print(self.label, self.x, centerY - font:getHeight() / 2)
 
-    Panel.fill(barX, self.y, barWidth, self.height, colors.white, config.fill + config.fill * self.hover)
+    Panel.fill(barX, self.y, barWidth, self.height, colors.white, config.fill)
     Panel.outline(barX, self.y, barWidth, self.height, colors.white, config.outline)
+    Panel.hover(barX, self.y, barWidth, self.height, self.hover)
 
     love.graphics.setColor(utils.fromHex(colors.white))
     love.graphics.draw(texture, barX + config.pad, centerY - config.icon / 2, 0, config.icon / texture:getWidth(), config.icon / texture:getHeight())

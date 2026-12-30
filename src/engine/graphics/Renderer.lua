@@ -15,7 +15,6 @@ local box = constants.renderer.box
 local mark = constants.renderer.marker
 local aligns = constants.markers.align.modes
 local blast = constants.renderer.explosion
-local flat = constants.renderer.flat
 local clear = constants.renderer.clear
 local tag = constants.renderer.tag
 local tile = constants.grid.tile
@@ -92,7 +91,9 @@ function Renderer.new(data)
     data.settings:listen("cellShadows", function(enabled) self.shadows = enabled end)
     data.settings:listen("explosions", function(enabled) self.particles.enabled = enabled end)
     data.settings:listen("animatedBackground", function(enabled) self.scrolling = enabled end)
-    data.settings:listen("detailZoom", function(percent) self.far = percent / 100 end)
+    data.settings:listen("animationZoom", function(percent) self.far = percent / 100 end)
+    data.settings:listen("shadowZoom", function(percent) self.shade = percent / 100 end)
+    data.settings:listen("flatZoom", function(percent) self.flat = percent / 100 end)
     data.settings:listen("cellAnimation", function(enabled) self.animated = enabled end)
     return self
 end
@@ -417,7 +418,7 @@ function Renderer:_drawLayer(simulator, progress)
 
         local height = shadow.heights[layer]
 
-        if height and self.shadows and self.camera.zoom >= self.far then
+        if height and self.shadows and self.camera.zoom >= self.shade then
             love.graphics.setShader(self.shadowShader)
             love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha))
             self:_drawCells(shadow.distance * tile * height)
@@ -480,7 +481,7 @@ end
 function Renderer:_drawFar(simulator, progress)
     local cache, grid, camera = self.cache, simulator.grid, self.camera
     local width, height = Display.size()
-    local key = table.concat({ tostring(grid), grid.version, camera.x, camera.y, camera.zoom, Display.scale, width, height }, ",")
+    local key = table.concat({ tostring(grid), grid.version, camera.x, camera.y, camera.zoom, Display.scale, width, height, tostring(self.shadows), self.shade }, ",")
 
     if cache.width ~= width or cache.height ~= height then
         cache.canvas = love.graphics.newCanvas(width, height)
@@ -508,7 +509,7 @@ end
 
 function Renderer:_drawWorld(simulator, progress, markers)
     local grid, back = simulator.grid, self.back
-    local distant, minimal = self.camera.zoom < self.far, self.camera.zoom < flat
+    local distant, minimal = self.camera.zoom < self.far, self.camera.zoom < self.flat
 
     if distant or not self.animated then progress = 1 end
 

@@ -75,8 +75,9 @@ function Select:draw()
     love.graphics.setColor(utils.fromHex(colors.white, 0.8 + 0.2 * self.hover))
     love.graphics.print(self.label, self.x, centerY - font:getHeight() / 2)
 
-    Panel.fill(barX, self.y, barWidth, self.height, colors.white, config.fill + config.fill * self.hover)
+    Panel.fill(barX, self.y, barWidth, self.height, colors.white, config.fill)
     Panel.outline(barX, self.y, barWidth, self.height, colors.white, config.outline)
+    Panel.hover(barX, self.y, barWidth, self.height, self.hover)
 
     local item, left = self.byValue[self.value], barX + config.pad
     love.graphics.setColor(utils.fromHex(colors.white))

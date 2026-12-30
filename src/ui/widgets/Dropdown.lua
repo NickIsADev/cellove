@@ -14,11 +14,13 @@ function Dropdown.new(data)
     self.renderer = data.renderer
     self.onPick = data.onPick
     self.items = data.items
-    self.shown, self.t = false, 0
+    self.shown = false
     self.x, self.y, self.width = 0, 0, config.width
     self.list = ScrollList.new({
         renderer = data.renderer,
         rowHeight = config.height,
+        pad = config.pad,
+        alpha = 1,
         drawRow = function(...) self:_drawRow(...) end
     })
     self.list:setItems(self.items)
@@ -31,11 +33,19 @@ function Dropdown.owner(widgets)
     end
 end
 
-function Dropdown:_drawRow(item, x, y, _, height, _, selected)
+function Dropdown:_drawCheck(checked, x, y)
+    local check = config.check
+    local texture = self.renderer.textures.ui[checked and check.on or check.off]
+
+    love.graphics.setColor(utils.fromHex(checked and colors.accent or colors.white))
+    love.graphics.draw(texture, x, y, 0, check.size / texture:getWidth(), check.size / texture:getHeight())
+end
+
+function Dropdown:_drawRow(item, x, y, width, height, _, selected)
     local font = self.renderer:font(config.font)
 
     local left = x + config.inset
-    local alpha = (selected and 1 or 0.7) * self.list.fade
+    local alpha = selected and 1 or 0.7
 
     if item.icon then
         local texture = self.renderer.textures.cells[item.icon]
@@ -47,14 +57,22 @@ function Dropdown:_drawRow(item, x, y, _, height, _, selected)
     love.graphics.setFont(font)
     love.graphics.setColor(utils.fromHex(colors.white, alpha))
     love.graphics.print(item.title, left, y + (height - font:getHeight()) / 2)
-end
 
-function Dropdown:_sync()
-    self.list:place(self.x, self.y - (1 - self.t) * config.slide, self.width, self:height())
+    if item.divider then
+        love.graphics.setColor(utils.fromHex(colors.white, config.divider))
+        love.graphics.rectangle("fill", x + config.inset, y, width - config.inset * 2, 1)
+    end
+    if item.checked ~= nil then
+        return self:_drawCheck(item.checked, x + width - config.inset - config.check.size, y + (height - config.check.size) / 2)
+    end
+    if not item.detail then return end
+
+    love.graphics.setColor(utils.fromHex(colors.muted, alpha))
+    love.graphics.print(item.detail, x + width - config.inset - font:getWidth(item.detail), y + (height - font:getHeight()) / 2)
 end
 
 function Dropdown:height()
-    return #self.items * config.height + constants.ui.list.pad * 2
+    return #self.items * config.height + config.pad * 2
 end
 
 function Dropdown:select(id)
@@ -65,7 +83,7 @@ end
 
 function Dropdown:place(x, y, width)
     self.x, self.y, self.width = x, y, width or config.width
-    self:_sync()
+    self.list:place(self.x, self.y, self.width, self:height())
 end
 
 function Dropdown:show()
@@ -73,7 +91,7 @@ function Dropdown:show()
 end
 
 function Dropdown:hide()
-    self.shown, self.t = false, 0
+    self.shown = false
 end
 
 function Dropdown:contains(x, y)
@@ -85,12 +103,6 @@ function Dropdown:targets(add)
 end
 
 function Dropdown:update(dt)
-    local goal = self.shown and 1 or 0
-    self.t = utils.lerp(self.t, goal, math.min(1, config.speed * dt))
-    if math.abs(self.t - goal) < 0.01 then self.t = goal end
-
-    self.list.fade = self.t
-    self:_sync()
     self.list:update(dt, self.shown)
 end
 
@@ -108,7 +120,7 @@ function Dropdown:mousepressed(x, y)
 end
 
 function Dropdown:draw()
-    if self.t > 0 then self.list:draw() end
+    if self.shown then self.list:draw() end
 end
 
 return Dropdown

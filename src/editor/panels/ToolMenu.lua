@@ -59,7 +59,7 @@ function ToolMenu:_drawCard(index)
     Panel.draw(x, y, width, height, { alpha = 1 })
     
     local inset = constants.ui.list.row.inset
-    Panel.selected(x + inset, y + inset, width - inset * 2, height - inset * 2, hover)
+    Panel.hover(x + inset, y + inset, width - inset * 2, height - inset * 2, hover)
 
     love.graphics.setColor(utils.fromHex(index == self.current and colors.accent or colors.white, 0.7 + 0.3 * hover))
     love.graphics.draw(icon, x + width / 2, iconY, 0, scale, scale, icon:getWidth() / 2, icon:getHeight() / 2)

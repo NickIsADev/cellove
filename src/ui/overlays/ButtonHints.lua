@@ -61,7 +61,7 @@ function ButtonHints:badges(folder, context, targets)
     for _, target in ipairs(targets) do
         local id = target.bind
         if id and self.binds:has(context, id) and self.usable(id) then
-            local x = target.x + target.width - badge.size + badge.offset
+            local x = target.left and target.x - badge.offset or target.x + target.width - badge.size + badge.offset
             local y = math.min(target.y + target.height - badge.size + badge.offset, love.graphics.getHeight() - badge.size - config.ring.pad - config.ring.width)
 
             shown[id] = true
