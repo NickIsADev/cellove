@@ -1,5 +1,7 @@
 local constants = require("src/constants")
 
+local orders = {}
+
 local Effects = {}
 
 function Effects.sweep(grid)
@@ -31,7 +33,8 @@ function Effects.run(grid, effect, subtick, direction)
     for cell in pairs(grid.effected) do
         if cell:effect(effect) then cells[#cells + 1] = cell end
     end
-    table.sort(cells, order(direction))
+    orders[direction] = orders[direction] or order(direction)
+    table.sort(cells, orders[direction])
 
     for _, cell in ipairs(cells) do
         local value = cell:effect(effect)

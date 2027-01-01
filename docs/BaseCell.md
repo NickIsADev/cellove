@@ -882,7 +882,7 @@ end)
 
 ### `BaseCell:neighbors(distance, callback)`
 
-Calls `callback(cell, x, y, dx, dy)` for each tile within `distance` steps, without diagonals. `cell` is nil for empty tiles.
+Calls `callback(cell, x, y, dx, dy, self)` for each tile within `distance` steps, without diagonals. `cell` is nil for empty tiles. The last argument lets `callback` be a local function above the class instead of a new closure every update, which keeps ticks fast.
 
 | parameter | type | description |
 | --- | --- | --- |

@@ -9,7 +9,7 @@ return {
     },
 
     renderer = {
-        atlas = 2048,
+        atlas = { size = 2048, columns = 46 },
         clear = { 0, 0, 0, 0 },
         box = {
             fill = 0.15,

@@ -159,6 +159,7 @@ return {
             { direction = 1, keys = { "s", "down" } }
         },
         fire = { "z", "return", "kpenter" },
+        chunk = { size = 16, stride = 65536 },
         hops = 100,
         crossings = 5,
         flushes = 5,

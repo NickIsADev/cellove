@@ -141,6 +141,7 @@ function Renderer:_frame(name, folder)
     local width, height = pixels:getDimensions()
     local quad = self.atlas:add(pixels)
 
+    pixels:release()
     frame = {
         texture = quad and self.atlas.image or self.textures[folder][name],
         quad = quad or love.graphics.newQuad(0, 0, width, height, width, height),
@@ -181,6 +182,7 @@ function Renderer:_average(folder, name)
         end
     end
 
+    data:release()
     return a > 0 and { r / a, g / a, b / a, a / (width * height) } or clear
 end
 
@@ -204,6 +206,7 @@ function Renderer:_palette(name)
         end
     end
 
+    data:release()
     self.palettes[name] = palette
     return palette
 end
@@ -289,8 +292,10 @@ end
 function Renderer:_drawCell(cell, x, y, angle, size, offset)
     local effects, tint = cell.effects, offset == 0 and cell.tint and cell:tint()
 
-    for effect, value in pairs(effects or none) do
-        tint = offset == 0 and effect:tint(value) or tint
+    if effects then
+        for effect, value in pairs(effects) do
+            tint = offset == 0 and effect:tint(value) or tint
+        end
     end
 
     if tint then
@@ -411,22 +416,24 @@ function Renderer:_drawLayer(simulator, progress)
     profile.collect = 0
 
     for _, layer in ipairs(layers) do
-        local collected = love.timer.getTime()
+        if layer == main or simulator.grid.extra > 0 then
+            local collected = love.timer.getTime()
 
-        self:_collect(simulator, progress, layer)
-        profile.collect = profile.collect + (love.timer.getTime() - collected) * 1000
+            self:_collect(simulator, progress, layer)
+            profile.collect = profile.collect + (love.timer.getTime() - collected) * 1000
 
-        local height = shadow.heights[layer]
+            local height = shadow.heights[layer]
 
-        if height and self.shadows and self.camera.zoom >= self.shade then
-            love.graphics.setShader(self.shadowShader)
-            love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha))
-            self:_drawCells(shadow.distance * tile * height)
-            love.graphics.setShader()
-            love.graphics.setColor(utils.fromHex(colors.white))
+            if height and self.shadows and self.camera.zoom >= self.shade then
+                love.graphics.setShader(self.shadowShader)
+                love.graphics.setColor(utils.fromHex(0x000000, shadow.alpha))
+                self:_drawCells(shadow.distance * tile * height)
+                love.graphics.setShader()
+                love.graphics.setColor(utils.fromHex(colors.white))
+            end
+            if layer == main then self:_drawBorder(simulator.grid) end
+            self:_drawCells(0)
         end
-        if layer == main then self:_drawBorder(simulator.grid) end
-        self:_drawCells(0)
     end
     profile.layer = (love.timer.getTime() - start) * 1000
 end
@@ -484,6 +491,7 @@ function Renderer:_drawFar(simulator, progress)
     local key = table.concat({ tostring(grid), grid.version, camera.x, camera.y, camera.zoom, Display.scale, width, height, tostring(self.shadows), self.shade }, ",")
 
     if cache.width ~= width or cache.height ~= height then
+        if cache.canvas then cache.canvas:release() end
         cache.canvas = love.graphics.newCanvas(width, height)
         cache.width, cache.height, cache.key = width, height, nil
     end
@@ -584,7 +592,7 @@ end
 
 function Renderer:_print(text, x, y, scale, anchor)
     text = tostring(text)
-    local size = math.max(1, math.floor(tag.font * self.camera.zoom + 0.5))
+    local size = math.max(1, math.floor(tag.font * self.camera.targetZoom + 0.5))
     local font = self:font(size)
     local unit = scale * tag.font / size
     local previousFont = love.graphics.getFont()
@@ -744,7 +752,7 @@ function Renderer:loadTextures()
     self.sizes = setmetatable({}, weak)
     self.missing = {}
     self.fonts = {}
-    self.atlas = Atlas.new({ size = constants.renderer.atlas })
+    self.atlas = Atlas.new(constants.renderer.atlas)
     self.frames = { cells = {}, effects = {} }
     self.textures = {
         cells = self:_textures("cells"),

@@ -428,8 +428,9 @@ return {
             title = "Credits",
             entries = {
                 { role = "Programming", name = "troptopreal" },
-                { role = "UI Design", name = "troptopreal" },
-                { role = "Textures", name = "KyYay" },
+                { role = "UI/UX Design", name = "troptopreal" },
+                { role = "Art Style", name = "KyYay" },
+                { role = "Textures", name = "KyYay, troptopreal" },
                 { role = "Music/SFX", name = "KyYay" },
                 { role = "Cell Machine", name = "Sam Hogan" }
             }

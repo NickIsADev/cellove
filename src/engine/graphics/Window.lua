@@ -24,6 +24,8 @@ function Window:_applyIcon()
         return source:getPixel(math.floor(x / factor), math.floor(y / factor))
     end)
     love.window.setIcon(icon)
+    source:release()
+    icon:release()
 end
 
 return Window

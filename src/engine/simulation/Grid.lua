@@ -2,9 +2,21 @@ local constants = require("src/constants")
 local utils = require("src/utils")
 
 local layers, main = constants.grid.layers, constants.grid.layer
+local chunk, stride = constants.simulator.chunk.size, constants.simulator.chunk.stride
+local sides = {
+    { 0, -1 },
+    { -1, 0 },
+    { 1, 0 },
+    { 0, 1 }
+}
 
 local function tally(lines, index, amount)
     lines[index] = (lines[index] or 0) + amount
+end
+
+local function tallyAxis(axis, line, along, amount)
+    tally(axis.lines, line, amount)
+    tally(axis.chunks, line * stride + math.floor((along - 1) / chunk), amount)
 end
 
 local Grid = {}
@@ -31,16 +43,26 @@ end
 
 function Grid:_count(cell, x, y, amount)
     for _, subtick in ipairs(cell.subtick) do
-        local count = self.counts[subtick] or { rows = {}, cols = {} }
+        local count = self.counts[subtick]
+        if not count then
+            count = {
+                total = 0,
+                directional = 0,
+                rows = { lines = {}, chunks = {} },
+                cols = { lines = {}, chunks = {} }
+            }
+            self.counts[subtick] = count
+        end
 
-        tally(count.rows, y, amount)
-        tally(count.cols, x, amount)
-        self.counts[subtick] = count
+        count.total = count.total + amount
+        if cell.directional then count.directional = count.directional + amount end
+        tallyAxis(count.rows, y, x, amount)
+        tallyAxis(count.cols, x, y, amount)
     end
 end
 jit.off(Grid._count)
 
-function Grid:_around(x, y, distance, diamond, callback, layer)
+function Grid:_around(x, y, distance, diamond, callback, layer, owner)
     local stack = self.stacks[layer or main]
 
     for dy = -distance, distance do
@@ -49,7 +71,7 @@ function Grid:_around(x, y, distance, diamond, callback, layer)
             local reached = not diamond or math.abs(dx) + math.abs(dy) <= distance
 
             if reached and (dx ~= 0 or dy ~= 0) and self:bounds(nx, ny) then
-                callback(stack[self:_index(nx, ny)], nx, ny, dx, dy)
+                callback(stack[self:_index(nx, ny)], nx, ny, dx, dy, owner)
             end
         end
     end
@@ -95,25 +117,28 @@ function Grid:swallower(x, y, dx, dy, action, mover)
     end
 end
 
-function Grid:neighbors(x, y, distance, callback, layer)
-    self:_around(x, y, distance, true, callback, layer)
+function Grid:neighbors(x, y, distance, callback, layer, owner)
+    self:_around(x, y, distance, true, callback, layer, owner)
 end
 
-function Grid:surrounding(x, y, distance, callback, layer)
-    self:_around(x, y, distance, false, callback, layer)
+function Grid:surrounding(x, y, distance, callback, layer, owner)
+    self:_around(x, y, distance, false, callback, layer, owner)
 end
 
 function Grid:flood(x, y, accept, layer)
     local seen, points = { [self:_index(x, y)] = true }, { { x, y } }
+    local stack = self.stacks[layer or main]
 
     for _, point in ipairs(points) do
-        self:neighbors(point[1], point[2], 1, function(cell, nx, ny)
+        for _, side in ipairs(sides) do
+            local nx, ny = point[1] + side[1], point[2] + side[2]
             local index = self:_index(nx, ny)
-            if seen[index] or not accept(cell, nx, ny) then return end
 
-            seen[index] = true
-            points[#points + 1] = { nx, ny }
-        end, layer)
+            if self:bounds(nx, ny) and not seen[index] and accept(stack[index], nx, ny) then
+                seen[index] = true
+                points[#points + 1] = { nx, ny }
+            end
+        end
     end
     return points
 end
@@ -122,9 +147,9 @@ function Grid:scanned()
     return self.extra > 0 and self.order or self.front
 end
 
-function Grid:lines(subtick, axis)
+function Grid:lines(subtick)
     local count = self.counts[subtick]
-    return count and count[axis]
+    return count and count.total > 0 and count
 end
 
 function Grid:invalidate()

@@ -1,6 +1,10 @@
 local BaseSided = require("content/cells/abstract/BaseSided")
 local utils = require("src/utils")
 
+local function affect(cell, _, _, dx, dy, self)
+    if cell and self:_reaches(dx, dy) then self:_affect(cell) end
+end
+
 local BaseEffector = setmetatable({
     faces = {},
     categories = { "effects" },
@@ -14,9 +18,7 @@ function BaseEffector:_reaches(dx, dy)
 end
 
 function BaseEffector:update()
-    self:surrounding(self.distance, function(cell, _, _, dx, dy)
-        if cell and self:_reaches(dx, dy) then self:_affect(cell) end
-    end)
+    self:surrounding(self.distance, affect)
     if self.inclusive then self:_affect(self) end
 end
 

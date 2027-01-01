@@ -53,6 +53,13 @@ function SceneManager:_enter(name, data)
     Events.emit("scene:enter", name, data)
 end
 
+function SceneManager:_throttle()
+    local rate = love.window.isMinimized() and config.idle.minimized
+        or not love.window.hasFocus() and config.idle.unfocused
+
+    if rate then love.timer.sleep(1 / rate) end
+end
+
 function SceneManager:_drawLoading()
     local renderer = self.renderer
     local w, h = love.graphics.getDimensions()
@@ -147,6 +154,7 @@ function SceneManager:run(action, text)
 end
 
 function SceneManager:update(dt)
+    self:_throttle()
     self.debug:update(dt)
     Display.refresh()
     dt = math.min(dt, config.maxDelta)
@@ -161,8 +169,12 @@ function SceneManager:update(dt)
             if self.hold >= config.fade.hold then
                 local pending = self.pending
                 self.pending = nil
-                if pending.action then return pending.action() end
+                if pending.action then
+                    pending.action()
+                    return collectgarbage()
+                end
                 self:_enter(pending.name, pending.data)
+                collectgarbage()
             end
         end
     else
@@ -175,6 +187,8 @@ function SceneManager:update(dt)
 end
 
 function SceneManager:draw()
+    if love.window.isMinimized() then return end
+
     love.graphics.push()
     love.graphics.scale(Display.scale)
 

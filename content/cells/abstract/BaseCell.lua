@@ -55,13 +55,15 @@ function BaseCell:new(data)
     for _, property in ipairs(self.properties) do
         cell.props[property.id] = Properties.value(data.props, property)
     end
-    for effect, value in pairs(data.effects or none) do
-        cell.effects = cell.effects or {}
-        cell.effects[effect] = value
+    if data.effects then
+        for effect, value in pairs(data.effects) do
+            cell.effects = cell.effects or {}
+            cell.effects[effect] = value
+        end
     end
 
     cell.mimic = data.mimic or self.mimic
-    if next(cell.mimic) then Mimic.install(cell) end
+    if cell.mimic ~= BaseCell.mimic and next(cell.mimic) then Mimic.install(cell) end
     return cell
 end
 
@@ -106,8 +108,10 @@ end
 function BaseCell:strength(dx, dy, action, actor)
     local force = self:force(dx, dy, action)
 
-    for effect, value in pairs(self.effects or none) do
-        force = force + effect:force(value, dx, dy, action, actor)
+    if self.effects then
+        for effect, value in pairs(self.effects) do
+            force = force + effect:force(value, dx, dy, action, actor)
+        end
     end
     return force
 end
@@ -243,8 +247,10 @@ function BaseCell:guarded(guard, dx, dy)
         return true
     end
 
-    for effect in pairs(self.effects or none) do
-        if effect.guards[guard] then return true end
+    if self.effects then
+        for effect in pairs(self.effects) do
+            if effect.guards[guard] then return true end
+        end
     end
     return false
 end
@@ -383,11 +389,11 @@ function BaseCell:alternate()
 end
 
 function BaseCell:neighbors(distance, callback)
-    self.simulator.grid:neighbors(self.x, self.y, distance, callback)
+    self.simulator.grid:neighbors(self.x, self.y, distance, callback, nil, self)
 end
 
 function BaseCell:surrounding(distance, callback)
-    self.simulator.grid:surrounding(self.x, self.y, distance, callback)
+    self.simulator.grid:surrounding(self.x, self.y, distance, callback, nil, self)
 end
 
 function BaseCell:rotateNeighbors(amount, predicate)

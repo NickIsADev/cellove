@@ -16,6 +16,7 @@ return {
         callbacks = callbacks,
         fade = { time = 0.2, hold = 0.25 },
         maxDelta = 0.1,
+        idle = { unfocused = 30, minimized = 10 },
         reloadPacks = "Reloading texture packs...",
         loading = {
             text = "Loading...",

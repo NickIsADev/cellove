@@ -1,6 +1,10 @@
 local BaseCell = require("content/cells/abstract/BaseCell")
 local utils = require("src/utils")
 
+local function spread(cell, x, y, _, _, self)
+    if not cell or cell.name == self.beats and cell:transformable(utils.sign(x - self.x), utils.sign(y - self.y)) then self:_spawn(x, y) end
+end
+
 local BaseRPS = setmetatable({
     categories = { "infectious" },
     subtick = { "spread" }
@@ -16,9 +20,7 @@ function BaseRPS:_spawn(x, y)
 end
 
 function BaseRPS:update()
-    self:neighbors(1, function(cell, x, y)
-        if not cell or cell.name == self.beats and cell:transformable(utils.sign(x - self.x), utils.sign(y - self.y)) then self:_spawn(x, y) end
-    end)
+    self:neighbors(1, spread)
 end
 
 return BaseRPS

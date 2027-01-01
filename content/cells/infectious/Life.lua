@@ -1,4 +1,9 @@
 local BaseCell = require("content/cells/abstract/BaseCell")
+local constants = require("src/constants")
+
+local function spread(cell, x, y, _, _, self)
+    if self:_spreads(cell, x, y) then self:_spawn(x, y) end
+end
 
 local Life = setmetatable({
     name = "life",
@@ -13,11 +18,13 @@ local Life = setmetatable({
 Life.__index = Life
 
 function Life:_alive(x, y)
-    local tick, count = self.simulator.time.tick, 0
+    local grid, tick, count = self.simulator.grid, self.simulator.time.tick, 0
 
-    self.simulator.grid:surrounding(x, y, 1, function(cell)
+    for _, offset in ipairs(constants.ring) do
+        local nx, ny = x + offset[1], y + offset[2]
+        local cell = grid:bounds(nx, ny) and grid:get(nx, ny)
         if cell and cell.living and cell.updated ~= tick then count = count + 1 end
-    end)
+    end
     return count
 end
 
@@ -38,9 +45,7 @@ function Life:_spread()
     local alive = self:_alive(self.x, self.y)
     self.doomed = alive ~= 2 and alive ~= 3
 
-    self:surrounding(1, function(cell, x, y)
-        if self:_spreads(cell, x, y) then self:_spawn(x, y) end
-    end)
+    self:surrounding(1, spread)
 end
 
 function Life:update(subtick)

@@ -8,6 +8,7 @@ local constants = require("src/constants")
 local utils = require("src/utils")
 
 local none = {}
+local chunk, stride = constants.simulator.chunk.size, constants.simulator.chunk.stride
 
 local function range(size, direction, rear)
     if (rear and direction or -direction) > 0 then return 1, size, 1 end
@@ -31,6 +32,7 @@ function Simulator.new(data)
     self.profile = { sim = 0, post = 0, memory = 0, moves = 0 }
     self.cursor = { x = 0, y = 0 }
     self.timeline = Timeline.new(self)
+    self.read = function() return self:_input() end
     self:_rewind()
     return self
 end
@@ -61,30 +63,45 @@ function Simulator:_sync()
     Effects.sweep(self.grid)
 end
 
-function Simulator:_sweep(subtick, direction, sweep)
+function Simulator:_traverse(subtick, direction, columns, from, to, step, reverse)
     local grid = self.grid
-    local columns = sweep.columns
-    local lines = grid:lines(subtick, columns and "cols" or "rows")
-    if not lines then return end
+    local count = grid:lines(subtick)
+    if not count or (direction ~= constants.simulator.scan and count.directional == 0) then return end
 
+    local axis = columns and count.cols or count.rows
+    local lines, chunks = axis.lines, axis.chunks
     local stacks, width = grid:scanned(), grid.width
-    local outerFrom, outerTo, outerStep = range(columns and width or grid.height, columns and sweep.x or sweep.y, true)
-    local innerFrom, innerTo, innerStep = range(columns and grid.height or width, columns and sweep.y or sweep.x, true)
+    local length = columns and grid.height or width
+    local last = math.floor((length - 1) / chunk)
 
-    for outer = outerFrom, outerTo, outerStep do
+    for outer = from, to, step do
         if (lines[outer] or 0) > 0 then
-            for inner = innerFrom, innerTo, innerStep do
-                local x, y = inner, outer
-                if columns then x, y = outer, inner end
+            for i = 0, last do
+                local block = reverse and last - i or i
 
-                local index = (y - 1) * width + x
-                for _, stack in ipairs(stacks) do
-                    local cell = stack[index]
-                    if cell then self:run(cell, subtick, direction) end
+                if (chunks[outer * stride + block] or 0) > 0 then
+                    local low, high = block * chunk + 1, math.min(length, (block + 1) * chunk)
+                    if reverse then low, high = high, low end
+
+                    for inner = low, high, reverse and -1 or 1 do
+                        local index = columns and (inner - 1) * width + outer or (outer - 1) * width + inner
+                        for _, stack in ipairs(stacks) do
+                            local cell = stack[index]
+                            if cell then self:run(cell, subtick, direction) end
+                        end
+                    end
                 end
             end
         end
     end
+end
+
+function Simulator:_sweep(subtick, direction, sweep)
+    local columns, grid = sweep.columns, self.grid
+    local from, to, step = range(columns and grid.width or grid.height, columns and sweep.x or sweep.y, true)
+    local _, _, along = range(columns and grid.height or grid.width, columns and sweep.y or sweep.x, true)
+
+    self:_traverse(subtick, direction, columns, from, to, step, along < 0)
 end
 
 function Simulator:_scan(subtick, direction)
@@ -97,26 +114,9 @@ function Simulator:_scan(subtick, direction)
     local grid = self.grid
     local facing = constants.directions[direction]
     local horizontal = facing[1] ~= 0
+    local from, to, step = range(horizontal and grid.width or grid.height, horizontal and facing[1] or facing[2], self.rear[subtick])
 
-    local lines = grid:lines(subtick, horizontal and "cols" or "rows")
-    if not lines then return end
-
-    local stacks, width, height = grid:scanned(), grid.width, grid.height
-    local outerFrom, outerTo, outerStep = range(horizontal and width or height, horizontal and facing[1] or facing[2], self.rear[subtick])
-    local innerFrom, innerTo, innerStep = 1, width, 1
-    if horizontal then innerFrom, innerTo, innerStep = height, 1, -1 end
-
-    for outer = outerFrom, outerTo, outerStep do
-        if (lines[outer] or 0) > 0 then
-            for inner = innerFrom, innerTo, innerStep do
-                local index = horizontal and (inner - 1) * width + outer or (outer - 1) * width + inner
-                for _, stack in ipairs(stacks) do
-                    local cell = stack[index]
-                    if cell then self:run(cell, subtick, direction) end
-                end
-            end
-        end
-    end
+    self:_traverse(subtick, direction, horizontal, from, to, step, horizontal)
 end
 
 function Simulator:_changed()
@@ -186,7 +186,7 @@ function Simulator:_pass()
         time.subtick = time.subtick + 1
         if fresh then
             time.tick = time.tick + 1
-            self:_apply(self.timeline:input(time.tick, function() return self:_input() end))
+            self:_apply(self.timeline:input(time.tick, self.read))
         end
     end
 

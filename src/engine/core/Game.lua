@@ -155,6 +155,7 @@ local function boot()
 
     Events.emit("game:ready", context)
     manager:switch("menu")
+    collectgarbage()
 end
 
 local Game = {}
