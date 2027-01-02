@@ -2,7 +2,8 @@ local Pushable = require("content/cells/pushables/Pushable")
 
 local BaseTurner = setmetatable({
     categories = { "rotators" },
-    spin = 1
+    spin = 1,
+    rigid = false
 }, { __index = Pushable })
 BaseTurner.__index = BaseTurner
 

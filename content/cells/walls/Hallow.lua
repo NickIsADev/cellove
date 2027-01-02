@@ -5,7 +5,8 @@ local Hallow = setmetatable({
     k3 = 126,
     title = "Hallow",
     description = "Cannot be pushed, rotated, or destroyed. Turns any cell that tries to push it into another Hallow.",
-    categories = { "walls", "infectious" }
+    categories = { "walls", "infectious" },
+    rigid = false
 }, { __index = Wall })
 Hallow.__index = Hallow
 

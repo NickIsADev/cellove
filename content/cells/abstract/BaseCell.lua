@@ -38,6 +38,7 @@ local BaseCell = {
     collides = false,
     friendly = false,
     player = false,
+    rigid = false,
     subtick = {},
     outputs = { 0 },
     properties = {},
@@ -68,7 +69,7 @@ function BaseCell:new(data)
 end
 
 function BaseCell:_mimicked(dx, dy)
-    local class = dx and self.mimic[self:_face(dx, dy)]
+    local class = dx and self.mimic ~= BaseCell.mimic and self.mimic[self:_face(dx, dy)]
     if not class then return end
 
     self.mimics = self.mimics or {}
@@ -99,6 +100,10 @@ end
 function BaseCell:_aim(dx, dy)
     local facing = constants.directions[self.rotation]
     return dx or facing[1], dy or facing[2]
+end
+
+function BaseCell:inert()
+    return self.rigid and not self.effects and self.mimic == BaseCell.mimic
 end
 
 function BaseCell:force(dx, dy, action)
@@ -345,7 +350,10 @@ function BaseCell:rotate(amount, options)
     for effect, value in pairs(self.effects or none) do
         self.effects[effect] = effect:rotated(value, amount)
     end
-    if self.grid then self.grid:touch(self) end
+    local grid = self.grid
+    if grid then
+        if self:inert() then grid:track(self) else grid:touch(self) end
+    end
     if not options.quiet then self:rotated(amount, options.wide) end
     return true
 end

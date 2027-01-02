@@ -160,6 +160,7 @@ return {
         },
         fire = { "z", "return", "kpenter" },
         chunk = { size = 16, stride = 65536 },
+        budget = 0.006,
         hops = 100,
         crossings = 5,
         flushes = 5,

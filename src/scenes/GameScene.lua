@@ -215,14 +215,17 @@ function GameScene:wheelmoved(x, y)
 end
 
 function GameScene:mousepressed(x, y, button)
+    self.simulator:complete()
     self.editor:mousepressed(x, y, button)
 end
 
 function GameScene:mousemoved(x, y)
+    if love.mouse.isDown(1, 2) then self.simulator:complete() end
     self.editor:mousemoved(x, y)
 end
 
 function GameScene:mousereleased(x, y, button)
+    self.simulator:complete()
     self.editor:mousereleased(x, y, button)
 end
 
@@ -231,6 +234,7 @@ function GameScene:textinput(text)
 end
 
 function GameScene:keypressed(key)
+    self.simulator:complete()
     if self.editor:keypressed(key) then return end
 
     self.simulator:press(key)

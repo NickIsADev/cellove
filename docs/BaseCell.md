@@ -52,6 +52,7 @@ Set these in the table you pass to `setmetatable`.
 | `freezes` | `boolean` | | keeps updating while frozen, like freezers do |
 | `anchored` | `boolean` | | cannot be rotated |
 | `guards` | `table` | `{}` | actions the cell refuses, like `{ push = true }`. checked by [`guarded`](#basecellguardedguard-dx-dy). guards come from effects too |
+| `rigid` | `boolean` | `false` | rotating it never changes how it moves or blocks, so blocked pushes through it are only checked again when its row or column changes. inherited, so set it to `false` on a subclass that overrides [`pushable`](#basecellpushabledx-dy-bare-action-gx-gy), `eats`, `rams`, `bars`, `force`, `strength`, `resist`, `bumped`, `chained`, `ahead`, `divert`, `jump`, `clinging`, `imaginary`, `settled`, `guarded` or `driven` |
 | `mimic` | `table` | `{}` | what each side of the cell acts like, as `{ front = Wall, left = Trash }`. a side is `front`, `back`, `left`, `right` or `corner`, relative to the cell's rotation, and the value is a cell class. when something hits that side, [`pushable`](#basecellpushabledx-dy-bare-action-gx-gy), `swappable`, `eats`, `bars`, `force`, `resist`, `breakable`, `guarded`, `bumped`, `pushed`, `rammed` and `ate` are answered by that class instead. a cell can also be given its own `mimic` in the data passed to `new`. Tough cells use it, and so can an Omnicell |
 | `faces` | `table` | `outputs` | directions relative to rotation that flip gears mirror, in the same format as `outputs`. `{}` keeps the rotation when flipped |
 | `twin` | `string` | | the name of the cell this one becomes when flipped by a flip gear, such as a clockwise gear's counter-clockwise twin. cells that look the same mirrored don't need one |
@@ -489,6 +490,12 @@ function ImaginaryWeight:settled(total)
     return total >= 0
 end
 ```
+
+### `BaseCell:inert()`
+
+Whether the cell is `rigid` and has no effects or `mimic`.
+
+**Returns** `boolean`
 
 ### `BaseCell:guarded(guard, dx, dy)`
 

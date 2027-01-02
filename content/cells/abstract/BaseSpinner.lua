@@ -2,7 +2,8 @@ local Wall = require("content/cells/walls/Wall")
 
 local BaseSpinner = setmetatable({
     categories = { "walls", "otherrotators" },
-    spin = 1
+    spin = 1,
+    rigid = false
 }, { __index = Wall })
 BaseSpinner.__index = BaseSpinner
 

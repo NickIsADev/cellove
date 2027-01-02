@@ -8,7 +8,8 @@ local Wall = setmetatable({
     classic = true,
     categories = { "walls" },
     fixed = true,
-    anchored = true
+    anchored = true,
+    rigid = true
 }, { __index = BaseCell })
 Wall.__index = Wall
 

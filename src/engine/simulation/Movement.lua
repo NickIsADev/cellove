@@ -119,14 +119,26 @@ function Movement:_take()
     return move
 end
 
-function Movement:_seal(chain, first)
+function Movement:_seal(chain, first, solid)
     local dead, grid = self.dead, self.grid
 
     for i = #chain, first + 1, -1 do
         local move = chain[i]
         if move.via ~= none then return end
-        dead[key(grid.width, move.cell.x, move.cell.y, move.ox, move.oy)] = grid.version
+        solid = solid and move.cell:inert()
+        dead[key(grid.width, move.cell.x, move.cell.y, move.ox, move.oy)] = solid and grid.layout or -grid.version
     end
+end
+
+function Movement:_blocked(x, y, dx, dy, source)
+    local grid = self.grid
+    x, y = x + dx, y + dy
+
+    local front = grid.extra == 0 and grid:bounds(x, y) and grid:get(x, y)
+    if not (front and front:inert() and (self.dead[key(grid.width, x, y, dx, dy)] or 0) >= grid:changed(x, y, dx, dy)) then return false end
+
+    local class = source:template()
+    return not (class and class.collides)
 end
 
 function Movement:_barred(x, y, dx, dy, action, mover)
@@ -169,7 +181,7 @@ function Movement:_spawn(clone, front, origin)
     clone.born = true
     clone.path = { { origin[1], origin[2] } }
     extend(clone, front)
-    grid:touch(clone)
+    grid:track(clone)
 
     local occupant = grid:get(front.x, front.y)
     local cover = grid:swallower(front.x, front.y, front.dx, front.dy, nil, clone)
@@ -302,7 +314,7 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
 
     local cell = grid:get(x, y)
     while true do
-        if not (cell or grid:bounds(x, y)) then return self:_seal(chain, first) end
+        if not (cell or grid:bounds(x, y)) then return self:_seal(chain, first, true) end
 
         local last, before = chain[#chain], force
         local barred = last and self:_barred(x, y, dx, dy, "push", last.cell)
@@ -313,7 +325,9 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
         local pushable = not barred and movable(cell, "push", dx, dy, bare and #chain == first)
         if not (barred or pushable) then self:_bump(cell, dx, dy, last and last.cell) end
 
-        local sealed = barred or not pushable or dead[key(width, x, y, dx, dy)] == version
+        local mark = dead[key(width, x, y, dx, dy)]
+        local blocked = mark and mark >= grid:changed(x, y, dx, dy)
+        local sealed = barred or not pushable or blocked or mark == -version
         if not sealed then
             if limit and #chain - first >= limit then return end
 
@@ -330,7 +344,7 @@ function Movement:_walk(x, y, dx, dy, force, chain, bare)
 
             if not nx then
                 self.depth = #chain
-                if sealed then return self:_seal(chain, first) end
+                if sealed then return self:_seal(chain, first, not barred and (blocked or not pushable and cell:inert())) end
                 return
             end
 
@@ -522,7 +536,7 @@ function Movement:_shift(chain, silent)
         local cell = move.cell
         if not cell.path then
             cell.path = { { cell.x, cell.y } }
-            grid:touch(cell)
+            grid:track(cell)
         end
         local own = not silent and i == 1
         extend(cell, move, own and cell.leg ~= subtick)
@@ -891,6 +905,7 @@ function Movement:generate(x, y, dx, dy, options)
     local back = self:_route(x, y, sx, sy, true)
     local source = back and (options.cell or grid:get(back.x, back.y))
     if not (source and source:cloneable()) then return false end
+    if not (options.retreat or options.bend) and self:_blocked(x, y, dx, dy, source) then return false end
 
     local turn = back.turn
     local done, clone, bent = self:release(x, y, dx, dy, source:clone(turn + (options.turn or 0)), {

@@ -48,6 +48,8 @@ api.off("simulator:tick", onTick)
 | `simulator:back` | `simulator` | the simulation was rewound by one tick |
 | `simulator:reset` | `simulator` | the simulation is reset to its start |
 | `simulator:load` | `simulator, data` | a contraption is loaded into the simulation |
+
+A running tick can take several frames. In `game:update`, `game:draw` and input events the grid may be half updated while `simulator.pending` is set. Call `simulator:complete()` to finish the tick before changing the grid.
 | `editor:commit` | `editor` | an edit is committed |
 | `editor:cell` | `editor, x, y, state, before` | a cell is changed, `state` and `before` are `{ class, rotation, props }` or nothing |
 | `editor:undo` | `editor` | an edit is undone |

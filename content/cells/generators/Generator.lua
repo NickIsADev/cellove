@@ -9,7 +9,8 @@ local Generator = setmetatable({
     categories = { "generators" },
     subtick = { "generator" },
     directional = true,
-    pushing = {}
+    pushing = {},
+    rigid = true
 }, { __index = BaseCell })
 Generator.__index = Generator
 

@@ -7,7 +7,8 @@ local Pushable = setmetatable({
     description = "Does nothing on its own, but can be pushed in any direction.",
     classic = true,
     faces = {},
-    categories = { "pushables" }
+    categories = { "pushables" },
+    rigid = true
 }, { __index = BaseCell })
 Pushable.__index = Pushable
 

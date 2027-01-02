@@ -111,4 +111,7 @@ CL saves every layer. K3 has a place for the foreground and the overlay (CelLua'
 | `grid:set(x, y, cell, layer)` | places or removes a cell. a cell goes on its own class's layer, `layer` only picks the layer to clear when `cell` is `nil` |
 | `grid:top(x, y)` | the topmost cell on the tile |
 | `grid:invalidate()` | tells the simulator the grid changed in a way that affects blocked moves |
+| `grid:touch(cell)` | marks a cell that changed in place, so blocked moves are checked again |
+| `grid:track(cell)` | marks a cell for animation when nothing that blocks moves changed |
+| `grid:changed(x, y, dx, dy)` | when the row or column a move runs along last changed |
 | `grid.stacks[layer]` | the cells of a layer by index, `(y - 1) * width + x` |

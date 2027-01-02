@@ -74,7 +74,10 @@ function Renderer.new(data)
     self.particles = Particles.new(function(name, folder) return (self:_sprite(name, folder)) end)
     self.shadows = true
     self.animated = true
-    self.queue = { n = 0 }
+    self.queues = {}
+    for _, layer in ipairs(layers) do
+        self.queues[layer] = { n = 0 }
+    end
     self.rest = { n = 0 }
     self.tail = { n = 0 }
     self.cache = {}
@@ -417,10 +420,13 @@ function Renderer:_drawLayer(simulator, progress)
 
     for _, layer in ipairs(layers) do
         if layer == main or simulator.grid.extra > 0 then
-            local collected = love.timer.getTime()
+            self.queue = self.queues[layer]
+            if not simulator.pending then
+                local collected = love.timer.getTime()
 
-            self:_collect(simulator, progress, layer)
-            profile.collect = profile.collect + (love.timer.getTime() - collected) * 1000
+                self:_collect(simulator, progress, layer)
+                profile.collect = profile.collect + (love.timer.getTime() - collected) * 1000
+            end
 
             local height = shadow.heights[layer]
 
@@ -438,7 +444,7 @@ function Renderer:_drawLayer(simulator, progress)
     profile.layer = (love.timer.getTime() - start) * 1000
 end
 
-function Renderer:_drawFlat(grid)
+function Renderer:_drawFlat(grid, held)
     local map = self.map
     local width, height = grid.width, grid.height
 
@@ -460,7 +466,7 @@ function Renderer:_drawFlat(grid)
         map.grid, map.border, map.width, map.height, map.version, map.last = grid, grid.border, width, height, nil, {}
     end
 
-    if map.version ~= grid.version then
+    if map.version ~= grid.version and not held then
         local data, last = map.data, map.last
 
         for i = 1, width * height do
@@ -488,7 +494,8 @@ end
 function Renderer:_drawFar(simulator, progress)
     local cache, grid, camera = self.cache, simulator.grid, self.camera
     local width, height = Display.size()
-    local key = table.concat({ tostring(grid), grid.version, camera.x, camera.y, camera.zoom, Display.scale, width, height, tostring(self.shadows), self.shade }, ",")
+    if not simulator.pending then cache.version = grid.version end
+    local key = table.concat({ tostring(grid), cache.version or 0, camera.x, camera.y, camera.zoom, Display.scale, width, height, tostring(self.shadows), self.shade }, ",")
 
     if cache.width ~= width or cache.height ~= height then
         if cache.canvas then cache.canvas:release() end
@@ -535,7 +542,7 @@ function Renderer:_drawWorld(simulator, progress, markers)
 
     self:_drawPlaceables(markers)
     if minimal then
-        self:_drawFlat(grid)
+        self:_drawFlat(grid, simulator.pending)
     elseif distant then
         self:_drawFar(simulator, progress)
     else

@@ -7,7 +7,8 @@ local Silicon = setmetatable({
     title = "Silicon",
     description = "Pushable that sticks to adjacent Silicon cells, so they move together when pushed.",
     categories = { "sticky" },
-    bond = "silicon"
+    bond = "silicon",
+    rigid = false
 }, { __index = Pushable })
 Silicon.__index = Silicon
 

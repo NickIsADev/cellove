@@ -29,6 +29,7 @@ function Grid.new(data)
     self.width = data.width or constants.grid.default.width
     self.height = data.height or constants.grid.default.height
     self.version = 0
+    self.layout = 0
     self:clear()
     return self
 end
@@ -152,12 +153,30 @@ function Grid:lines(subtick)
     return count and count.total > 0 and count
 end
 
+function Grid:changed(x, y, dx, dy)
+    local stamps = self.stamps
+    if dy == 0 then return stamps.rows[y] or stamps.all end
+    if dx == 0 then return stamps.cols[x] or stamps.all end
+    return self.layout
+end
+
 function Grid:invalidate()
     self.version = self.version + 1
+    self.layout = self.layout + 1
+    self.stamps = {
+        all = self.layout,
+        rows = {},
+        cols = {}
+    }
+end
+
+function Grid:track(cell)
+    self.version = self.version + 1
+    self.touched[#self.touched + 1] = cell
 end
 
 function Grid:touch(cell)
-    self.version = self.version + 1
+    self:invalidate()
     self.touched[#self.touched + 1] = cell
 end
 
@@ -182,6 +201,8 @@ function Grid:set(x, y, cell, layer)
 
     layer = cell and cell.layer or layer or main
     self.version = self.version + 1
+    self.layout = self.layout + 1
+    self.stamps.rows[y], self.stamps.cols[x] = self.layout, self.layout
     if layer ~= main then return self:_put(x, y, cell, layer) end
 
     local index = self:_index(x, y)
@@ -209,7 +230,7 @@ function Grid:resize(width, height, border)
 end
 
 function Grid:setBorder(border)
-    self.version = self.version + 1
+    self:invalidate()
     self.border = border
     self.edge = border:new()
     self.edge.fixed, self.edge.anchored, self.edge.grid = true, true, self
@@ -234,7 +255,7 @@ function Grid:reshape(width, height)
 end
 
 function Grid:clear()
-    self.version = self.version + 1
+    self:invalidate()
     self.stacks, self.order, self.layered, self.extra = {}, {}, {}, 0
     for i, layer in ipairs(layers) do
         self.stacks[layer] = {}

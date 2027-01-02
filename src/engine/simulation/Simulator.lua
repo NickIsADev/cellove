@@ -40,6 +40,8 @@ end
 function Simulator:_rewind()
     self.paused = true
     self.timer = 0
+    self.lag = 0
+    self.pending = nil
     self.dying = {}
     self.stores = {}
     self.drag = nil
@@ -87,7 +89,10 @@ function Simulator:_traverse(subtick, direction, columns, from, to, step, revers
                         local index = columns and (inner - 1) * width + outer or (outer - 1) * width + inner
                         for _, stack in ipairs(stacks) do
                             local cell = stack[index]
-                            if cell then self:run(cell, subtick, direction) end
+                            if cell then
+                                self:run(cell, subtick, direction)
+                                if self.deadline and love.timer.getTime() > self.deadline then self:_yield() end
+                            end
                         end
                     end
                 end
@@ -162,8 +167,33 @@ function Simulator:_finish()
     until self.time.subtick % self.maxSubticks == 0 and self.time.pass == 0
 end
 
+function Simulator:_yield()
+    local away, start, memory = self.away, love.timer.getTime(), collectgarbage("count")
+    coroutine.yield()
+    away.time = away.time + love.timer.getTime() - start
+    away.memory = away.memory + collectgarbage("count") - memory
+end
+
+function Simulator:_resume(deadline)
+    local task = self.pending
+    self.deadline = deadline
+    local ok, err = coroutine.resume(task, self)
+    self.deadline = nil
+
+    if not ok then
+        self.pending = nil
+        error(debug.traceback(task, err), 0)
+    end
+    if coroutine.status(task) ~= "dead" then return end
+
+    self.pending = nil
+    if self.away.time > 0 then self.lag = self.timer end
+end
+
 function Simulator:_tick()
     local profile, start, memory = self.profile, love.timer.getTime(), collectgarbage("count")
+    local away = { time = 0, memory = 0 }
+    self.away = away
     self.movement.moves = 0
     self:_finish()
 
@@ -171,8 +201,8 @@ function Simulator:_tick()
     if self:_changed() then Audio.play("tick") end
     Events.emit("simulator:tick", self)
 
-    profile.sim, profile.post = (middle - start) * 1000, (love.timer.getTime() - middle) * 1000
-    profile.memory, profile.moves = (collectgarbage("count") - memory) / 1024, self.movement.moves
+    profile.sim, profile.post = (middle - start - away.time) * 1000, (love.timer.getTime() - middle) * 1000
+    profile.memory, profile.moves = (collectgarbage("count") - memory - away.memory) / 1024, self.movement.moves
 end
 
 function Simulator:_pass()
@@ -240,7 +270,12 @@ function Simulator:position()
 end
 
 function Simulator:progress()
-    return math.min(self.timer / self.interval, 1.0)
+    if self.pending or self.lag >= self.interval then return 1 end
+    return utils.clamp((self.timer - self.lag) / (self.interval - self.lag), 0, 1)
+end
+
+function Simulator:complete()
+    if self.pending and coroutine.status(self.pending) == "suspended" then self:_resume() end
 end
 
 function Simulator:press(key)
@@ -267,11 +302,14 @@ function Simulator:update(dt)
         self.timer = self.timer + dt
     end
 
-    if not self.paused and self.timer >= self.interval then
-        self.timer = self.timer - self.interval
+    if not self.pending then
+        if self.paused or self.timer < self.interval then return end
+
+        self.timer, self.lag = self.timer - self.interval, 0
         self:_sync()
-        self:_tick()
+        self.pending = coroutine.create(self._tick)
     end
+    self:_resume(love.timer.getTime() + constants.simulator.budget)
 end
 
 function Simulator:play()
@@ -285,6 +323,7 @@ function Simulator:pause()
     if self.paused then return end
 
     self.paused = true
+    self:complete()
     Events.emit("simulator:pause", self)
 end
 
@@ -294,14 +333,16 @@ end
 
 function Simulator:step()
     self:pause()
-    self.timer = 0
+    self:complete()
+    self.timer, self.lag = 0, 0
     self:_sync()
     self:_tick()
 end
 
 function Simulator:substep()
     self:pause()
-    self.timer = 0
+    self:complete()
+    self.timer, self.lag = 0, 0
     self:_sync()
 
     for _ = 1, self.maxSubticks * #constants.simulator.passes do
@@ -312,6 +353,7 @@ end
 
 function Simulator:back()
     self:pause()
+    self:complete()
     if not (self.time.subtick > 0 and self.timeline:back()) then return end
 
     self.timer = self.interval
@@ -320,6 +362,7 @@ function Simulator:back()
 end
 
 function Simulator:restart()
+    self.pending = nil
     self.time = { tick = 0, subtick = 0, pass = 0 }
     self.stores, self.drag, self.dying = {}, nil, {}
     self.movement.queue, self.movement.dead = {}, {}
@@ -340,6 +383,7 @@ function Simulator:click(x, y, button)
     local grid = self.grid
     if not (self:started() and grid:bounds(x, y)) then return false end
 
+    self:complete()
     self:aim(x, y)
     for i = #grid.order, 1, -1 do
         local cell = grid.order[i][(y - 1) * grid.width + x]
@@ -372,12 +416,14 @@ function Simulator:store(store)
 end
 
 function Simulator:save()
+    self:complete()
     if self.time.subtick ~= 0 then return self.timeline:mark() end
     self.grid:save()
     self.stores = {}
 end
 
 function Simulator:snapshot()
+    self:complete()
     return self:started() and self.grid.saved or self.grid:snapshot()
 end
 

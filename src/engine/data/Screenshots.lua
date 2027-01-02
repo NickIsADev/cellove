@@ -47,6 +47,7 @@ function Screenshots:unique(name)
 end
 
 function Screenshots:take(simulator, markers, area)
+    simulator:complete()
     local grid = simulator.grid
     local data = self.renderer:capture(simulator, markers, area or {
         x1 = 0,

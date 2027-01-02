@@ -105,6 +105,8 @@ function PuzzleScene:_lose()
 end
 
 function PuzzleScene:_watch(dt)
+    if self.simulator.pending then return end
+
     local tick = self.simulator.time.tick
     local rewound = tick < self.tick
     self.tick = tick

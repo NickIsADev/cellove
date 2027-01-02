@@ -13,7 +13,8 @@ local BaseRotator = setmetatable({
     faces = {},
     categories = { "rotators" },
     subtick = { "rotator" },
-    spin = 1
+    spin = 1,
+    rigid = true
 }, { __index = BaseSided })
 BaseRotator.__index = BaseRotator
 
